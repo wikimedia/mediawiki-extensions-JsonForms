@@ -57,7 +57,7 @@ JsonFormsTests.prototype.initialize = async function () {
 					let contents = [];
 					try {
 						contents = await this.getGitHubContents( {
-							owner: 'json-schema-org',
+							owner: 'Topway-IT',
 							repo: 'JSON-Schema-Test-Suite',
 							path: 'tests/' + path
 						} );
@@ -125,7 +125,7 @@ JsonFormsTests.prototype.getTestData = async function () {
 	let contents = [];
 	try {
 		contents = await this.getGitHubContents( {
-			owner: 'json-schema-org',
+			owner: 'Topway-IT',
 			repo: 'JSON-Schema-Test-Suite',
 			path: 'tests/' + draftValue + '/' + keywordValue + '.json'
 		} );

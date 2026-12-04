@@ -122,7 +122,7 @@ class SpecialJsonFormsManage extends SpecialPage {
 			'oojs-ui.styles.icons-editing-core',
 		] );
 
-		$this->addNavigationLinks( $par );
+		$this->addNavigationLinks( $this->par );
 
 		$out->addWikiMsg(
 			'jsonforms-special-browse-' . $this->par . '-description',
@@ -193,6 +193,11 @@ class SpecialJsonFormsManage extends SpecialPage {
 			$schemaName = $title->getDBKey();
 		}
 
+		if ( !isset( $jsonForm->properties->editor->{'x-input-config'} ) ) {
+			$jsonForm->properties->editor->{'x-input-config'} = new stdClass();
+		}
+		$config = $jsonForm->properties->editor->{'x-input-config'};
+
 		$startVal = [];
 		switch ( $item ) {
 			case 'form':
@@ -221,10 +226,8 @@ class SpecialJsonFormsManage extends SpecialPage {
 
 				// ***important, encode schema otherwise $refs can mess with
 				// those of the host schema
-				$config = new stdClass();
 				$config->schema = json_encode( $innerSchema );
-
-				$jsonForm->properties->editor->{'x-input-config'} = $config;
+				$config->schemaName = 'Core/CreatePageForm';
 				break;
 
 			case 'schema':
@@ -248,12 +251,9 @@ class SpecialJsonFormsManage extends SpecialPage {
 
 				// ***important, encode schema otherwise $refs can mess with
 				// those of the host schema
-				$config = new stdClass();
 				$config->schema = json_encode( $innerSchema );
+				$config->schemaName = 'SchemaBuilder/MetaSchema';
 				$config->isMetaSchema = true;
-				$config->schemaName = $schemaName;
-
-				$jsonForm->properties->editor->{'x-input-config'} = $config;
 				break;
 		}
 

@@ -2,9 +2,7 @@
 	"type": "object",
 	"$id": "https://wikisphere.org/wiki/JsonSchema:Core/DemoForm",
 	"title": "Demo",
-	"x-message": {
-		"x-label-template": "This form is based on the schema <a target=\"blank\" href=\"{{replace wgArticlePath '$1' 'JsonSchema:Core/DemoForm'}}\">JsonSchema:Core/DemoForm</a>"
-	},
+	"x-schema-info": true,
 	"x-default-properties": ["schema", "editor"],
 	"properties": {
 		"schema": {

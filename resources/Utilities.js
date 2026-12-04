@@ -92,6 +92,34 @@
 		return { ...JSON.parse( JSON.stringify( other ) ), ...shallow };
 	};
 
+	Utilities.prototype.flattenNested = function ( source, prefix = '', separator = '.', options = {} ) {
+		const { ignoreNonPrimitives = true } = options;
+		const result = {};
+
+		for ( const [ key, value ] of Object.entries( source ) ) {
+			const newKey = prefix === '' ? String( key ) : prefix + separator + key;
+
+			if ( value !== null && typeof value === 'object' ) {
+				const children = this.flattenNested( value, newKey, separator, options );
+
+				// keep objects
+				if ( !ignoreNonPrimitives ) {
+					result[ newKey ] = value;
+				}
+
+				for ( const k of Object.keys( children ) ) {
+					if ( !( k in result ) ) {
+						result[ k ] = children[ k ];
+					}
+				}
+			} else {
+				result[ newKey ] = value;
+			}
+		}
+
+		return result;
+	};
+
 	// attach instance
 	JsonForms.Utilities = new Utilities();
 }() );

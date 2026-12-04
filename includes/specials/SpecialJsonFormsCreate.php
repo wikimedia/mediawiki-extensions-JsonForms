@@ -84,6 +84,7 @@ class SpecialJsonFormsCreate extends SpecialPage {
 
 		$formData = (object)[
 			'schema' => $jsonForm,
+			'schemaName' => "core/$schema",
 			'formDescriptor' => (object)[
 				'editor_options' => (object)[
 					'base_options' => 'MediaWiki:JsonFormsOptions',

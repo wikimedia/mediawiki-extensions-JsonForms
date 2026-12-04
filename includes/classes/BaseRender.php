@@ -35,7 +35,7 @@ use User;
 class BaseRender {
 	protected string $schemaName;
 	protected User $user;
-	protected stdClass $slotMetadata;
+	protected stdClass|null $slotMetadata = null;
 
 	/** @var Title|TitleClass */
 	protected $title;
@@ -399,7 +399,7 @@ class BaseRender {
 		}
 
 		// Get content
-		$text = \JsonForms::getSlotContent( $wikiPage, SLOT_ROLE_JSONFORMS_DATA );
+		$text = \JsonForms::getSlotText( $wikiPage, SLOT_ROLE_JSONFORMS_DATA );
 		if ( !$text ) {
 			return;
 		}

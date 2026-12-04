@@ -25,6 +25,8 @@ define( 'SLOT_ROLE_JSONFORMS_DATA', 'jsonforms-data' );
 define( 'SLOT_ROLE_JSONFORMS_METADATA', 'jsonforms-metadata' );
 
 use MediaWiki\Extension\JsonForms\Aliases\Html as HtmlClass;
+use MediaWiki\Extension\JsonForms\ServeContent;
+use MediaWiki\MediaWikiServices;
 
 class JsonFormsHooks {
 
@@ -50,6 +52,14 @@ class JsonFormsHooks {
 		$parser->setFunctionHook( 'jsonformsquerylink', [
 			\JsonForms::class,
 			'parserFunctionQueryLink',
+		] );
+		$parser->setFunctionHook( 'jsonformsbutton', [
+			\JsonForms::class,
+			'parserFunctionButton'
+		] );
+		$parser->setFunctionHook( 'jsonformsviewslot', [
+			\JsonForms::class,
+			'parserFunctionViewSlot'
 		] );
 
 		// @see https://www.mediawiki.org/wiki/Extension:HTML_Tags
@@ -83,6 +93,7 @@ class JsonFormsHooks {
 					],
 				);
 			}
+
 			if ( !$registry->isDefinedRole( SLOT_ROLE_JSONFORMS_METADATA ) ) {
 				$registry->defineRoleWithModel(
 					SLOT_ROLE_JSONFORMS_METADATA,
@@ -93,6 +104,18 @@ class JsonFormsHooks {
 						'placement' => 'append',
 					],
 				);
+			}
+
+			if ( is_array( $GLOBALS['wgJsonFormsAdditionalSlots'] ) ) {
+				foreach ( $GLOBALS['wgJsonFormsAdditionalSlots'] as $role => $slot ) {
+					if ( !$registry->isDefinedRole( $role ) ) {
+						$registry->defineRoleWithModel(
+							$role,
+							$slot['model'],
+							$slot['layout']
+						);
+					}
+				}
 			}
 		} );
 	}
@@ -111,6 +134,99 @@ class JsonFormsHooks {
 		$summaryHtml = HtmlClass::element( 'summary', [], 'Params' );
 		$attributes = [];
 		return HtmlClass::rawElement( 'details', $attributes, $summaryHtml . $input );
+	}
+
+	/**
+	 * @param array &$vars
+	 * @param string $skin
+	 * @param Config $config
+	 * @return void
+	 */
+	public static function onResourceLoaderGetConfigVars( &$vars, $skin, $config ) {
+	}
+
+	/**
+	 * @param Content $content
+	 * @param Title|MediaWiki\Title\Title $title
+	 * @param int $revId
+	 * @param ParserOptions $options
+	 * @param bool $generateHtml
+	 * @param ParserOutput &$output
+	 * @return void
+	 */
+	public static function onContentGetParserOutput(
+		$content,
+		$title,
+		$revId,
+		$options,
+		$generateHtml,
+		&$output
+	) {
+		// phpcs:ignore MediaWiki.Usage.SuperGlobalsUsage.SuperGlobals
+		$slot = $_GET['slot'] ?? '';
+
+		if ( empty( $slot ) ) {
+			return;
+		}
+
+		// phpcs:ignore MediaWiki.Usage.SuperGlobalsUsage.SuperGlobals
+		$format = $_GET['format'] ?? '';
+
+		$wikiPage = \JsonForms::getWikiPage( $title );
+		$slots = \JsonForms::getSlots( $wikiPage );
+
+		if ( !is_array( $slots ) || !array_key_exists( $slot, $slots ) ) {
+			// For raw mode, emit 404
+			if ( $format === 'raw' ) {
+				$context = RequestContext::getMain();
+				ServeContent::emitNotFound(
+					$slot,
+					$context->getRequest()->response()
+				);
+				exit;
+			}
+			return;
+		}
+
+		$slotContent = $slots[ $slot ]->getContent();
+		if ( $format === 'raw' ) {
+			// @TODO format according to different models
+			$context = RequestContext::getMain();
+			ServeContent::emit( $title->getText(), $slotContent, $context->getRequest()->response() );
+			exit;
+		}
+
+		$contentHandler = $slotContent->getContentHandler();
+		if (
+			class_exists( 'MediaWiki\Content\Renderer\ContentParseParams' ) &&
+			// @ATTENTION, this is temporary ...
+			method_exists( $contentHandler, 'fillParserOutputInternal' )
+		) {
+			// @see includes/content/AbstractContent.php
+			$cpoParams = new MediaWiki\Content\Renderer\ContentParseParams( $title, $revId, $options, $generateHtml );
+			$contentHandler->fillParserOutputInternal( $slotContent, $cpoParams, $output );
+
+		} else {
+			$slotContent->serialize();
+			$output->setRawText( $slotContent->getText() );
+		}
+
+		// Prevent the default rendering from running.
+		return false;
+	}
+
+	/**
+	 * @param string &$confstr
+	 * @param User $user
+	 * @param array &$forOptions
+	 * @return void
+	 */
+	public static function onPageRenderingHash( &$confstr, User $user, &$forOptions ) {
+		// phpcs:ignore MediaWiki.Usage.SuperGlobalsUsage.SuperGlobals
+		$slot = $_GET['slot'] ?? '';
+		if ( !empty( $slot ) ) {
+			$confstr .= '!' . $slot;
+		}
 	}
 
 	/**
@@ -173,17 +289,17 @@ class JsonFormsHooks {
 			return;
 		}
 
-		$data = \JsonForms::getSlotContent(
+		$text = \JsonForms::getSlotText(
 			$wikiPage,
 			SLOT_ROLE_JSONFORMS_METADATA,
 		);
 
 		// $data = $parserOutput->getExtensionData( 'JsonForms' );
-		if ( !$data ) {
+		if ( !$text ) {
 			return;
 		}
 
-		$data = json_decode( $data, true );
+		$data = json_decode( $text, true );
 
 		// this includes annotated categories and tracking categories
 		$categoryNames = $parserOutput->getCategoryNames();
@@ -402,16 +518,4 @@ class JsonFormsHooks {
 		}
 	}
 
-	/**
-	 * @param array &$vars
-	 * @param string $skin
-	 * @param Config $config
-	 * @return void
-	 */
-	public static function onResourceLoaderGetConfigVars(
-		&$vars,
-		$skin,
-		$config,
-	) {
-	}
 }

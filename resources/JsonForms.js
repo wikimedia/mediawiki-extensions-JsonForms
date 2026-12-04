@@ -151,6 +151,8 @@ JsonForms.registerHook = function ( name, fn ) {
 
 JsonForms.prototype.hooks = function ( name, args ) {
 	// available hooks:
+	// * beforSubEditorConstructor
+	// * afterSubEditorConstructor
 	// * getRegularInputWidget
 	// * metaSchemaFormatToInput (enum provider)
 	// * onDescribedByFetchSchema (alter ref value)
@@ -160,6 +162,10 @@ JsonForms.prototype.hooks = function ( name, args ) {
 	}
 
 	for ( let i = 0; i < list.length; i++ ) {
+		if ( typeof list[ i ] !== 'function' ) {
+			console.warn( 'JsonForms hooks, item is not a function', i, list );
+			continue;
+		}
 		const result = list[ i ].apply( this, args );
 		if ( result !== undefined ) {
 			return result;

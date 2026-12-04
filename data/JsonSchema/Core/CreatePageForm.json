@@ -5,6 +5,7 @@
 	"title": "Create\/edit form",
 	"required": ["name", "schema"],
 	"x-layout": "tabs",
+	"x-schema-info": true,
 	"x-group-properties": {
 		"appearance": [
 			"view",
@@ -497,7 +498,7 @@
 						"{{int:jsonforms-formschema-createpageform-validation-always}}"
 					],
 					"x-enum-titles-format": "wikitext",
-					"default": "never"
+					"default": "onsubmit"
 				},
 				"template": {
 					"type": "string",
@@ -505,6 +506,7 @@
 					"x-title-format": "wikitext",
 					"description": "{{int:jsonforms-formschema-createpageform-template-desc}}",
 					"x-description-format": "wikitext",
+					"x-hidden": true,
 					"enum": [
 						"default",
 						"ejs",

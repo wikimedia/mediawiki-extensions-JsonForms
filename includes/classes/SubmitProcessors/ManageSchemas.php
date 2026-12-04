@@ -100,18 +100,25 @@ class ManageSchemas extends SubmitForm {
 			'schemaName' => $targetTitle->getText()
 		];
 
-		$previousPage = $this->getPreviousPage( $data );
-		$previousTargetTitle = $previousPage ?: $targetTitle;
+		$referenceTitle = $this->getReferenceTitle( $data );
+		$referenceTargetTitle = $referenceTitle ?: $targetTitle;
 
-		$isNewPage = !$targetTitle->isKnown() && !$previousPage;
+		$isNewPage = !$targetTitle->isKnown() && !$referenceTitle;
 
-		$contentModelMainSlot = $this->getContentModel( $data, $previousTargetTitle );
 		$mainSlotContent = $this->getMainContent( $data, $targetTitle, $isNewPage );
 
-		$movePage = $this->handlePageMove( $previousPage, $targetTitle );
+		$referenceWikiPage = \JsonForms::getWikiPage( $referenceTargetTitle );
+		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $referenceWikiPage );
+
+		if ( count( $errors ) ) {
+			return ResultWrapper::failure( $errors[0] );
+		}
+
+		$contentModelMainSlot = $this->getMainSlotContentModel( $data, $referenceTargetTitle );
+
+		$movePage = $this->handlePageMove( $referenceTitle, $targetTitle );
 
 		$wikiPage = \JsonForms::getWikiPage( $targetTitle );
-		$previousWikiPage = \JsonForms::getWikiPage( $previousTargetTitle );
 
 		if ( !$wikiPage ) {
 			return ResultWrapper::failure(
@@ -127,14 +134,7 @@ class ManageSchemas extends SubmitForm {
 			return ResultWrapper::failure( $errors[0] );
 		}
 
-		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $previousWikiPage );
-
-		if ( count( $errors ) ) {
-			return ResultWrapper::failure( $errors[0] );
-		}
-
-		$previousMetadata = \JsonForms::getMetadata( $previousWikiPage );
-		$contentModelMainSlot = 'json';
+		$previousMetadata = \JsonForms::getMetadata( $referenceWikiPage );
 		$metadata = $this->buildMetadata( $data, $targetSlot, $contentModelMainSlot, $previousMetadata );
 		$slotMetadata = &$metadata->slots->{$targetSlot};
 
@@ -143,7 +143,7 @@ class ManageSchemas extends SubmitForm {
 			$data->structuredValue,
 			$slotMetadata,
 			$targetSlot,
-			$previousWikiPage,
+			$referenceWikiPage,
 			$errors
 		);
 

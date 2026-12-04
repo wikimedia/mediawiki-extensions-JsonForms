@@ -94,31 +94,42 @@ class TemplateRender extends BaseRender {
 
 		$dataArray = is_array( $value ) ? $value : (array)$value;
 		$paramsDisplay = $params;
-		$paramsDisplay[ 'data' ] = $value;
+		$paramsDisplay['data'] = $value;
+
+		$flattenedRaw = [];
+		if ( is_array( $value ) || is_object( $value ) ) {
+			$flattenedRaw = SchemaUtils::flattenNested( $value, 'data', '.', true );
+		}
 
 		$objects = [];
 		$titleTemplate = TitleClass::newFromText( $templateName, NS_TEMPLATE );
 		$hasTemplate = $titleTemplate && $titleTemplate->isKnown();
 		foreach ( $children as $k => $v ) {
 			if ( array_key_exists( $k, $params ) ) {
-				$params[ '_' . $k ] = $params[$k];
-				$paramsDisplay[ '_' . $k ] = $params[$k];
+				$params[ '_' . $k ] = $params[ $k ];
+				$paramsDisplay[ '_' . $k ] = $params[ $k ];
 			}
 			$params[ $k ] = $v;
-			$paramsDisplay[ $k ] = is_scalar( $dataArray[$k] ) ? (string)$v : '<subitem>';
+			$isScalar = is_scalar( $dataArray[$k] ) || $dataArray[$k] === null;
+			$paramsDisplay[ $k ] = $isScalar ? (string)$v : '<subitem>';
 
-			if ( !is_scalar( $dataArray[$k] ) || $hasTemplate ) {
+			if ( !$isScalar || $hasTemplate ) {
 				$objects[] = $v;
 			}
 		}
 
-		$params[ 'children' ] = implode( $objects );
+		if ( $flattenedRaw ) {
+			$paramsDisplay = array_merge( $paramsDisplay, $flattenedRaw );
+			$params = array_merge( $params, $flattenedRaw );
+		}
+
+		$params['children'] = implode( $objects );
 		$params['params'] = '<details><pre>' .
 			htmlentities( json_encode(
-				 $paramsDisplay,
+				$paramsDisplay,
 				JSON_PRETTY_PRINT |
 				JSON_UNESCAPED_UNICODE |
-				JSON_UNESCAPED_SLASHES,
+				JSON_UNESCAPED_SLASHES
 			) ) .
 			'</pre></details>';
 

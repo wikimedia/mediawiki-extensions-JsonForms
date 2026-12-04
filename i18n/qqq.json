@@ -101,6 +101,10 @@
 	"jsonforms-parserfunction-error-no-form": "Parser function error when no form is found",
 	"jsonforms-parserfunction-error-no-schema": "Parser function error when no schema is found",
 	"jsonforms-parserfunction-error-no-data": "Parser function error when no data is found",
+	"jsonforms-parserfunction-error-no-role": "Parser function error when the requested slot role is not found",
+	"jsonforms-parserfunction-error-no-slot": "Parser function error when the requested slot role is not found",
+	"jsonforms-parserfunction-error-no-label": "Parser function error when label is not set",
+	"jsonforms-slot-view-button-label": "Parser function show slot button label",
 	"jsonforms-parserfunction-error-no-metadata": "Parser function error when no metadata is found",
 	"jsonforms-parserfunction-internal-error": "Internal parser function error",
 	"jsonforms-parserfunction-error-data-mismatch": "Parser function error when the data does not match",
@@ -318,6 +322,7 @@
 
 	"jsonforms-instance-there-are-errors": "Message shown when there are errors",
 	"jsonforms-instance-popup-button-info-message": "Popup-button form's info message",
+	"jsonforms-editor-popup-button-info-message": "Popup-button editor's info message",
 	"jsonforms-instance-rename-schema": "Confirmation message before renaming a schema",
 	"jsonforms-instance-delete-article": "Confirmation message before deleting a schema",
 	"jsonforms-instance-schema-required": "Error message when a schema is required",

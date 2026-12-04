@@ -486,22 +486,28 @@ class SchemaUtils {
 	}
 
 	/**
-	 * Flatten a nested object/array into a single-level array.
+	 * Flatten a nested array/object to dot-paths.
 	 *
-	 * @param stdClass|array $source
+	 * @param array|stdClass $source
 	 * @param string $prefix
 	 * @param string $separator
-	 * @return array
+	 * @param bool $leavesOnly Skip intermediate objects/arrays (default false)
+	 * @return array<string, mixed>
 	 */
-	public static function flattenNested( $source, $prefix = '', $separator = '.' ) {
+	public static function flattenNested( $source, $prefix = '', $separator = '.', $leavesOnly = false ) {
 		$result = [];
 
 		foreach ( $source as $key => $value ) {
 			$newKey = $prefix === '' ? (string)$key : $prefix . $separator . $key;
 
 			if ( is_object( $value ) || is_array( $value ) ) {
-				$children = self::flattenNested( $value, $newKey, $separator );
-				$result[ $newKey ] = $value;
+				$children = self::flattenNested( $value, $newKey, $separator, $leavesOnly );
+
+				// return the intermediate node only in full mode.
+				if ( !$leavesOnly ) {
+					$result[ $newKey ] = $value;
+				}
+
 				if ( $children !== [] ) {
 					$result += $children;
 				}

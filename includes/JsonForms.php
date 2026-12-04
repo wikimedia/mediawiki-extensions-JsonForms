@@ -65,37 +65,307 @@ class JsonForms {
 	}
 
 	/**
-	 * @param mixed $data
-	 * @param stdClass $mappedSchema
-	 * @return bool
+	 * @return string
 	 */
-	public static function checkData( $data, $mappedSchema ) {
-		$ret = true;
+	public static function getUploadsFolder() {
+		return ( !empty( $GLOBALS['wgJsonFormsUploadsFolder'] )
+			? str_replace( '$IP', MW_INSTALL_PATH, $GLOBALS['wgJsonFormsUploadsFolder'] )
+			: MW_INSTALL_PATH . '/JsonFormsUploadsFolder' );
+	}
 
-		$callback = static function ( &$parent, $key, &$value, $pathArr ) use (
-			$mappedSchema,
-			&$ret
-		) {
-			$path = implode( '.', $pathArr );
+	/**
+	 * @param Parser $parser
+	 * @param mixed ...$argv
+	 * @return array
+	 */
+	public static function parserFunctionViewSlot( Parser $parser, ...$argv ) {
+		$parserOutput = $parser->getOutput();
+		$context = RequestContext::getMain();
+		$user = $context->getUser();
 
-			if ( !isset( $mappedSchema->$path ) ) {
-				return true;
+		$formSchema = (object)[
+			'type' => 'object',
+			'properties' => (object)[
+				'mode' => (object)[
+					'type' => 'string',
+					// button, inline
+					'default' => 'button'
+				],
+				'role' => (object)[
+					'type' => 'string'
+				],
+				'slot' => (object)[
+					'type' => 'string'
+				],
+				'path' => (object)[
+					'type' => 'string'
+				],
+				'label' => (object)[
+					'type' => 'string',
+				],
+				'format' => (object)[
+					'type' => 'string',
+					// render, raw
+					'default' => 'render'
+				],
+				'query' => (object)[
+					'type' => 'object',
+				],
+				'icon' => (object)[
+					'type' => 'string',
+				],
+				'indicator' => (object)[
+					'type' => 'string',
+				],
+				'title' => (object)[
+					'type' => 'string',
+				],
+				// 'primary, progressive, destructive, safe',
+				'flags' => (object)[
+					'type' => 'string-array',
+				],
+				'framed' => (object)[
+					'type' => 'boolean',
+					'default' => true,
+				],
+				'active' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'disabled' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'invisibleLabel' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'tabIndex' => (object)[
+					'type' => 'integer',
+				],
+				'accessKey' => (object)[
+					'type' => 'string',
+				],
+				'href' => (object)[
+					'type' => 'string',
+				],
+				'target' => (object)[
+					'type' => 'string',
+				],
+				'noFollow' => (object)[
+					'type' => 'boolean',
+					'default' => true,
+				],
+				'rel' => (object)[
+					'type' => 'string-array',
+				],
+				'id' => (object)[
+					'type' => 'string',
+				],
+				'classes' => (object)[
+					'type' => 'string-array',
+				],
+			],
+		];
+
+		$titleText = $argv[0] ?? '';
+		$parametersProcessor = new ParametersProcessor( $argv, $formSchema );
+		$parametersProcessor->buildOptionsSchema();
+		$allParameters = $parametersProcessor->getOptions();
+
+		$role = $allParameters['role'] ?? $allParameters['slot'] ?? 'main';
+		$mode = $allParameters['mode'] ?? 'button';
+
+		$title = TitleClass::newFromText( $titleText );
+		if ( !$title ) {
+			return [ self::printError( $parserOutput, 'jsonforms-parserfunction-error-invalid-title' ), 'noparse' => true, 'isHTML' => true ];
+		}
+
+		$wikiPage = self::getWikiPage( $title );
+		$content = $wikiPage ? self::getSlotContent( $wikiPage, $role ) : null;
+		if ( $content === null ) {
+			return [ self::printError( $parserOutput, 'jsonforms-parserfunction-error-no-slot' ), 'noparse' => true, 'isHTML' => true ];
+		}
+
+		$text = $content->getText();
+		if ( $text === '' ) {
+			return [ self::printError( $parserOutput, 'jsonforms-parserfunction-error-no-data' ), 'noparse' => true, 'isHTML' => true ];
+		}
+
+		if ( $mode === 'inline' ) {
+			switch ( $content->getModel() ) {
+				case 'json':
+					$json = json_decode( $text, false );
+					if ( json_last_error() !== JSON_ERROR_NONE ) {
+						return [ self::printError( $parserOutput, 'jsonforms-parserfunction-error-invalid-json' ), 'noparse' => true, 'isHTML' => true ];
+					}
+					if ( !empty( $allParameters['path'] ) ) {
+						$json = SchemaUtils::getValueByPath( $json, $allParameters['path'] );
+					}
+					$jsonContent = new \JsonContent( '' );
+					$text = $jsonContent->rootValueTable( $json );
+					break;
+
+				default:
+					// Non-JSON content
+					$text = htmlspecialchars( $text, ENT_QUOTES );
+					break;
 			}
 
-			$schemaInfo = $mappedSchema->$path;
+			$html = HtmlClass::rawElement(
+				'div',
+				[ 'class' => 'jsonforms-slot-view-container' ],
+				HtmlClass::rawElement(
+					'details',
+					[ 'class' => 'jsonforms-slot-view-details' ],
+					HtmlClass::element( 'summary', [ 'class' => 'mw-slot-details-summary' ], $role ) .
+						$text
+				)
+			);
 
-			// type mismatch
-			if ( !empty( $schemaInfo->type ) && gettype( $value ) !== $schemaInfo->type ) {
-				$ret = false;
-				return false;
+			$parserOutput->addModules( [ 'mediawiki.content.json' ] );
+
+			return [ $html, 'noparse' => true, 'isHTML' => true ];
+		}
+
+		$href = $title->getFullUrl();
+		$query = [ 'slot' => $role, 'format' => $allParameters['format'] ];
+		$href = wfAppendQuery( $href, $query );
+
+		$allParameters['label'] = htmlspecialchars( $allParameters['label'] ?? wfMessage( 'jsonforms-slot-view-button-label', $role )->text(), ENT_QUOTES );
+
+		$allParameters['href'] = $href;
+
+		$parserOutput->setEnableOOUI();
+		\OOUI\Theme::setSingleton( new \OOUI\WikimediaUITheme() );
+
+		$ret = new OOUI\ButtonWidget( $allParameters );
+
+		return [ $ret, 'noparse' => true, 'isHTML' => true ];
+	}
+
+	/**
+	 * @param Parser $parser
+	 * @param mixed ...$argv
+	 * @return array
+	 */
+	public static function parserFunctionButton( Parser $parser, ...$argv ) {
+		$parserOutput = $parser->getOutput();
+		$context = RequestContext::getMain();
+		$user = $context->getUser();
+
+/*
+{{#jsonformsbutton: pagename
+|label
+|classes=
+|icon=
+}}
+*/
+		$formSchema = (object)[
+			'type' => 'object',
+			'properties' => (object)[
+				'query' => (object)[
+					'type' => 'object',
+				],
+				'primary' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'label' => (object)[
+					'type' => 'string',
+				],
+				'icon' => (object)[
+					'type' => 'string',
+				],
+				'indicator' => (object)[
+					'type' => 'string',
+				],
+				'title' => (object)[
+					'type' => 'string',
+				],
+				// 'primary, progressive, destructive, safe',
+				'flags' => (object)[
+					'type' => 'string-array',
+				],
+				'framed' => (object)[
+					'type' => 'boolean',
+					'default' => true,
+				],
+				'active' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'disabled' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'invisibleLabel' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'tabIndex' => (object)[
+					'type' => 'integer',
+				],
+				'accessKey' => (object)[
+					'type' => 'string',
+				],
+				'href' => (object)[
+					'type' => 'string',
+				],
+				'target' => (object)[
+					'type' => 'string',
+				],
+				'noFollow' => (object)[
+					'type' => 'boolean',
+					'default' => true,
+				],
+				'rel' => (object)[
+					'type' => 'string-array',
+				],
+				'id' => (object)[
+					'type' => 'string',
+				],
+				'classes' => (object)[
+					'type' => 'string-array',
+				],
+			],
+		];
+
+		$href = $argv[0];
+
+		$parametersProcessor = new ParametersProcessor( $argv, $formSchema );
+		$parametersProcessor->buildOptionsSchema();
+		$allParameters = $parametersProcessor->getOptions();
+
+		if ( empty( $allParameters['primary'] ) && empty( $allParameters['flags'] ) ) {
+			$allParameters['flags'] = [ 'progressive', 'primary' ];
+		}
+
+		if ( filter_var( $href, FILTER_VALIDATE_URL ) === false ) {
+			$title = TitleClass::newFromText( $href );
+			$href = $title->getFullUrl();
+
+			if ( empty( $allParameters['label'] ) ) {
+				$allParameters['label'] = $title->getText();
 			}
 
-			return true;
-		};
+			if ( $allParameters['query'] && is_array( $allParameters['query'] ) ) {
+			// $href = wfAppendQuery( $href, $allParameters['query'] );
+			}
+		}
 
-		SchemaUtils::traverseSchema( $data, $callback );
+		if ( empty( $allParameters['label'] ) ) {
+			return [ self::printError( $parserOutput, 'jsonforms-parserfunction-error-no-label' ), 'noparse' => true, 'isHTML' => true ];
+		}
 
-		return $ret;
+		$allParameters['href'] = $href;
+
+		$parserOutput->setEnableOOUI();
+		\OOUI\Theme::setSingleton( new \OOUI\WikimediaUITheme() );
+
+		$ret = new OOUI\ButtonWidget( $allParameters );
+
+		return [ $ret, 'noparse' => true, 'isHTML' => true ];
 	}
 
 	/**
@@ -112,6 +382,14 @@ class JsonForms {
 		$formSchema = (object)[
 			'type' => 'object',
 			'properties' => (object)[
+				'isHTML' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
+				'noparse' => (object)[
+					'type' => 'boolean',
+					'default' => false,
+				],
 				'template' => (object)[
 					'type' => 'string',
 				],
@@ -137,9 +415,9 @@ class JsonForms {
 
 		$title = TitleClass::newFromText( $titleText );
 		$wikiPage = self::getWikiPage( $title );
-		$content = self::getSlotContent( $wikiPage, $allParameters['slot'] );
+		$text = self::getSlotText( $wikiPage, $allParameters['slot'] );
 
-		$json = $content ? json_decode( $content, false ) : [];
+		$json = $text ? json_decode( $text, false ) : [];
 
 		if ( !empty( $allParameters['path'] ) ) {
 			$json = SchemaUtils::getValueByPath( $json, $allParameters['path'] );
@@ -171,7 +449,19 @@ class JsonForms {
 		$templateRender->setParser( $parser );
 
 		$ret = $templateRender->render( $json );
-		return [ $ret, 'noparse' => false, 'isHTML' => false ];
+
+		if (
+			$allParameters['isHTML'] === true &&
+			$allParameters['noparse'] === false
+		) {
+			$ret = BaseRender::recursiveTagParseFully( $parser, $ret );
+		}
+
+		return [
+			$ret,
+			'noparse' => $allParameters['noparse'],
+			'isHTML' => $allParameters['isHTML']
+		];
 	}
 
 	/**
@@ -377,9 +667,9 @@ class JsonForms {
 	 * @return mixed
 	 */
 	public static function getMetadata( $wikiPage, $slotKey = null ) {
-		$ret = self::getSlotContent( $wikiPage, SLOT_ROLE_JSONFORMS_METADATA );
-		if ( $ret ) {
-			$metadata = json_decode( $ret, false );
+		$text = self::getSlotText( $wikiPage, SLOT_ROLE_JSONFORMS_METADATA );
+		if ( $text ) {
+			$metadata = json_decode( $text, false );
 
 			if ( !$slotKey ) {
 				return $metadata;
@@ -685,7 +975,7 @@ class JsonForms {
 		$parserOutput = $parser->getOutput();
 
 		/*
-{{#querylink: pagename
+{{#jsonformsquerylink: pagename
 |label
 |class=
 |class-attr-name=class
@@ -696,19 +986,31 @@ class JsonForms {
 |...
 }}
 */
-
-		$ql = new QueryLinkParameters( $argv );
+		$queryLinkParameters = new QueryLinkParameters( $argv );
 		// known named
 
 		// unknown named
-		$query = $ql->getQuery();
-		$attributes = $ql->getAttributes();
-		$text = $ql->getText();
-		$title = $ql->getTitle();
+		$query = $queryLinkParameters->getQuery();
+		$attr = $queryLinkParameters->getAttributes();
+		$text = $queryLinkParameters->getText();
+		$title = $queryLinkParameters->getTitle();
+
+		if ( !empty( $attr['target'] ) && $attr['target'] === '_blank' ) {
+			$attr['class'] = ( empty( $attr['class'] ) ? 'external text'
+				: $attr['class'] . ' external text' );
+		}
+
+		$values = $queryLinkParameters->getValues();
 
 		// *** alternatively use $linkRenderer->makePreloadedLink
 		// or $GLOBALS['wgArticlePath'] and wfAppendQuery
-		$ret = LinkerClass::link( $title, $text, $attributes, $query );
+		if ( filter_var( $values[0], FILTER_VALIDATE_URL ) === false ) {
+			$ret = LinkerClass::link( $title, $text, $attr, $query );
+
+		} else {
+			$attr['href'] = $values[0];
+			$ret = HtmlClass::Element( 'a', $attr, $text );
+		}
 
 		return [ $ret, 'noparse' => true, 'isHTML' => true ];
 	}
@@ -1073,7 +1375,7 @@ class JsonForms {
 	 * @param string $role
 	 * @return null|string
 	 */
-	public static function getSlotContent( $wikiPage, $role = SlotRecord::MAIN ) {
+	public static function getSlotText( $wikiPage, $role = SlotRecord::MAIN ) {
 		$key_ = $wikiPage->getTitle()->getFullText() . $role;
 		if ( array_key_exists( $key_, self::$slotContentRuntime ) ) {
 			$ret = self::$slotContentRuntime[ $key_ ];
@@ -1081,23 +1383,25 @@ class JsonForms {
 		}
 
 		$slots = self::getSlots( $wikiPage );
-		if ( !is_array( $slots ) ) {
-			return;
+		if ( !is_array( $slots ) || !isset( $slots[ $role ] ) ) {
+			return null;
 		}
 
-		foreach ( $slots as $role_ => $slot ) {
-			if ( $role_ === $role ) {
-				$content = $slot->getContent();
-				return $content->getText();
-				// $ret = $content->getNativeData();
-				// if ( $content instanceof JsonContent) {
-				// 	$ret = json_decode( $ret, true );
-				// 	$ret = $ret ?? [];
-				// }
-				// return $ret;
-			}
+		return $slots[ $role ]->getContent()->getText();
+	}
+
+	/**
+	 * @param WikiPage $wikiPage
+	 * @param string $role
+	 * @return null|MediaWiki\Revision\Content
+	 */
+	public static function getSlotContent( $wikiPage, $role = SlotRecord::MAIN ) {
+		$slots = self::getSlots( $wikiPage );
+		if ( !is_array( $slots ) || !isset( $slots[ $role ] ) ) {
+			return null;
 		}
-		return null;
+
+		return $slots[ $role ]->getContent();
 	}
 
 	/**

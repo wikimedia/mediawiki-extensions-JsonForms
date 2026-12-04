@@ -3,6 +3,7 @@
 	"$id": "https://wikisphere.org/wiki/JsonSchema:Core/SlotManager",
 	"type": "object",
 	"x-layout": "tabs",
+	"x-schema-info": true,
 	"x-layout-config": {
 		"mainLabel": "main"
 	},

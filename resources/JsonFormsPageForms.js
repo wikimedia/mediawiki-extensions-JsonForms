@@ -201,6 +201,7 @@ JsonFormsPageForm.prototype.initButtons = function ( jsonEditor ) {
 	const summaryInput = jsonEditor.getEditor( 'root.footer.summary' );
 	const minorInput = jsonEditor.getEditor( 'root.footer.minor' );
 
+	// @ATTENTION or adjust outer form schema
 	if ( this.formDescriptor.action === 'none' ) {
 		const editors = [ submitButton, deleteButton, gobackButton, validateButton, summaryInput, minorInput ];
 
@@ -694,7 +695,7 @@ JsonFormsPageForm.prototype.deleteFormData = function ( innerEditor, optionsEdit
 					const config = {
 						htmlMessage: mw.msg(
 							'jsonforms-jsmodule-return-errors',
-							result.errors.join( ' ,' )
+							result.errors.join( ', ' )
 						),
 						type: 'error'
 					};
@@ -719,13 +720,6 @@ JsonFormsPageForm.prototype.deleteFormData = function ( innerEditor, optionsEdit
 };
 
 JsonFormsPageForm.prototype.submitForm = function ( innerEditor, optionsEditor ) {
-	const structuredValue = innerEditor.getStructuredValue();
-
-	const vars = {};
-	for ( const path in structuredValue.values ) {
-		vars[ path ] = structuredValue.values[ path ].value;
-	}
-
 	// Create a shallow copy to avoid mutating the original
 	const formDescriptor = { ...this.formDescriptor };
 
@@ -735,11 +729,15 @@ JsonFormsPageForm.prototype.submitForm = function ( innerEditor, optionsEditor )
 		'return_url',
 		'return_page'
 	];
+
+	const editorValue = innerEditor.getValue();
+	const flatten = JsonForms.Utilities.flattenNested( editorValue );
+
 	for ( const field of substitutions ) {
 		if ( formDescriptor[ field ] ) {
 			formDescriptor[ field ] = this.processTemplate(
 				formDescriptor[ field ],
-				vars,
+				flatten,
 				{ replaceAngularBrackets: true }
 			);
 		}
@@ -770,10 +768,12 @@ JsonFormsPageForm.prototype.submitForm = function ( innerEditor, optionsEditor )
 		}
 	}
 
+	const structuredValue = innerEditor.getStructuredValue();
+
 	// *** submission data are arbitrary and depend on the
 	// SubmitProcessor
 	const data = {
-		value: innerEditor.getValue(),
+		value: editorValue,
 		options: optionsEditor.getValue(),
 		structuredValue,
 		formDescriptor,
@@ -818,7 +818,7 @@ resolve()
 					const config = {
 						htmlMessage: mw.msg(
 							'jsonforms-jsmodule-return-errors',
-							result.errors.join( ' ,' )
+							result.errors.join( ', ' )
 						),
 						type: 'error'
 					};

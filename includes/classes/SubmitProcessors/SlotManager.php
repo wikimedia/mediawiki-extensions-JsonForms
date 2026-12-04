@@ -54,7 +54,7 @@ class SlotManager extends SubmitForm {
 
 		$metadataPrevious = \JsonForms::getMetadata( $wikiPage );
 
-		$contentModelMainSlot = $this->getContentModel( $data );
+		$contentModelMainSlot = $this->getMainSlotContentModel( $data );
 		$mainSlotContent = $this->getMainContent( $data );
 
 		$metadata = $this->initializeMetadata( $metadataPrevious, $contentModelMainSlot );

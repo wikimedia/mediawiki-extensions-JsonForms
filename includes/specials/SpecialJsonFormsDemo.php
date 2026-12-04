@@ -64,6 +64,7 @@ class SpecialJsonFormsDemo extends SpecialPage {
 
 		$config = (object)[
 			'schema' => $jsonForm,
+			'schemaName' => 'Core/DemoForm',
 			'formDescriptor' => (object)[
 				'editor_options' => (object)[
 					'base_options' => 'MediaWiki:JsonFormsOptions',

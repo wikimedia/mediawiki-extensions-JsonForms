@@ -57,10 +57,9 @@ class NewArticle extends SubmitForm {
 		$this->setOutput( $this->context->getOutput() );
 
 		$isDataOnly = !property_exists( $data->options, 'content' );
-
-		$contentModelMainSlot = $this->getContentModel( $data, $targetTitle );
-
 		$targetSlot = $isDataOnly ? SlotRecord::MAIN : SLOT_ROLE_JSONFORMS_DATA;
+
+		$contentModelMainSlot = $this->getMainSlotContentModel( $data, $targetTitle );
 
 		$metadata = $this->buildMetadata( $data, $targetSlot, $contentModelMainSlot );
 

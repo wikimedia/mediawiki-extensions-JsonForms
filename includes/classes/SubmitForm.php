@@ -395,9 +395,9 @@ class SubmitForm {
 
 		$isNewPage = false;
 		$mainSlotContent = null;
-		$previousWikiPage = \JsonForms::getWikiPage( $targetTitle );
-		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $previousWikiPage );
-		$metadata = \JsonForms::getMetadata( $previousWikiPage );
+		$wikiPage = \JsonForms::getWikiPage( $targetTitle );
+		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $wikiPage );
+		$metadata = \JsonForms::getMetadata( $wikiPage );
 
 		$slots = [];
 		if (
@@ -414,7 +414,7 @@ class SubmitForm {
 			];
 
 		} else {
-			$baseData = $this->getExistingDataOfSlot( $previousWikiPage, $targetSlot );
+			$baseData = $this->getExistingDataOfSlot( $wikiPage, $targetSlot );
 
 			if ( !is_array( $baseData ) && !is_object( $baseData ) ) {
 				$errors[] = $this->context->msg( 'jsonforms-special-submit-source-data-error' )->text();
@@ -575,10 +575,10 @@ class SubmitForm {
 	 * Get content model for main slot
 	 *
 	 * @param stdClass $data The request data
-	 * @param Title|null $previousTargetTitle The reference target title
+	 * @param Title|null $referenceTargetTitle
 	 * @return string The content model name
 	 */
-	protected function getContentModel( $data, $previousTargetTitle = null ) {
+	protected function getMainSlotContentModel( $data, $referenceTargetTitle = null ) {
 		if ( !empty( $data->options->freetext_content_model ) ) {
 			return $data->options->freetext_content_model;
 		}
@@ -595,11 +595,14 @@ class SubmitForm {
 			return $data->value->content_model;
 		}
 
-		if ( $previousTargetTitle && $previousTargetTitle->isKnown() ) {
-			return $previousTargetTitle->getContentModel();
+		if ( $referenceTargetTitle && $referenceTargetTitle->isKnown() ) {
+			return $referenceTargetTitle->getContentModel();
 		}
 
-		return 'wikitext';
+		$slotRoleRegistry = MediaWikiServices::getInstance()->getSlotRoleRegistry();
+		$ret = $slotRoleRegistry
+			->getRoleHandler( SlotRecord::MAIN )
+			->getDefaultModel( $referenceTargetTitle );
 	}
 
 	/**
@@ -654,12 +657,10 @@ class SubmitForm {
 	}
 
 	/**
-	 * Get previous page for move operations
-	 *
 	 * @param stdClass $data The request data
-	 * @return Title|null The previous page title or null
+	 * @return Title|null
 	 */
-	protected function getPreviousPage( $data ) {
+	protected function getReferenceTitle( $data ) {
 		if ( !empty( $data->options->title ) && !empty( $data->formDescriptor->edit ) ) {
 			return TitleClass::newFromText( $data->formDescriptor->edit );
 		}
@@ -672,10 +673,10 @@ class SubmitForm {
 	 * @param stdClass $data The request data
 	 * @param bool $isNewPage Whether this is a new page
 	 * @param string|null $mainSlotContent The main slot content
-	 * @param WikiPage $previousWikiPage The reference wiki page
+	 * @param WikiPage $wikiPage The reference wiki page
 	 * @return string The target slot name
 	 */
-	protected function determineTargetSlot( $data, $isNewPage, $mainSlotContent, $previousWikiPage ) {
+	protected function determineTargetSlot( $data, $isNewPage, $mainSlotContent, $wikiPage ) {
 		// Check if slot is explicitly specified
 		if (
 			isset( $data->formDescriptor ) &&
@@ -690,7 +691,7 @@ class SubmitForm {
 		}
 
 		// Check previous metadata for existing slot
-		$previousMetadata = \JsonForms::getMetadata( $previousWikiPage );
+		$previousMetadata = \JsonForms::getMetadata( $wikiPage );
 		if ( $previousMetadata && isset( $previousMetadata->slots ) && is_object( $previousMetadata->slots ) ) {
 			$slots = $previousMetadata->slots;
 			if ( property_exists( $slots, SLOT_ROLE_JSONFORMS_DATA ) ) {
@@ -706,7 +707,7 @@ class SubmitForm {
 		}
 
 		// Try to get existing JSON slot
-		$targetSlot = \JsonForms::getFirstJsonSlot( $previousWikiPage );
+		$targetSlot = \JsonForms::getFirstJsonSlot( $wikiPage );
 		if ( $targetSlot ) {
 			return $targetSlot;
 		}
@@ -924,8 +925,8 @@ class SubmitForm {
 			return $this->existingDataOfTargetSlot;
 		}
 
-		$content = \JsonForms::getSlotContent( $wikiPage, $targetSlot );
-		$data = SlotEditor::parseMaybeJSON( $content );
+		$text = \JsonForms::getSlotText( $wikiPage, $targetSlot );
+		$data = SlotEditor::parseMaybeJSON( $text );
 		$this->existingDataOfTargetSlot = $data;
 
 		return $data;
@@ -935,12 +936,12 @@ class SubmitForm {
 	 * Handle partial edit
 	 *
 	 * @param stdClass $data The request data
-	 * @param WikiPage $previousWikiPage The reference wiki page
+	 * @param WikiPage $wikiPage The reference wiki page
 	 * @param string $targetSlot The target slot name
 	 * @param mixed $dataToSave The data to save
 	 * @return mixed The processed data
 	 */
-	protected function handlePartialEdit( $data, $previousWikiPage, $targetSlot, $dataToSave, &$errors ) {
+	protected function handlePartialEdit( $data, $wikiPage, $targetSlot, $dataToSave, &$errors ) {
 		if (
 			empty( $data->formDescriptor->edit_path ) ||
 			empty( $data->formDescriptor->edit )
@@ -948,7 +949,7 @@ class SubmitForm {
 			return $dataToSave;
 		}
 
-		$baseData = $this->getExistingDataOfSlot( $previousWikiPage, $targetSlot );
+		$baseData = $this->getExistingDataOfSlot( $wikiPage, $targetSlot );
 
 		if ( !is_array( $baseData ) && !is_object( $baseData ) ) {
 			$errors[] = $this->context->msg( 'jsonforms-special-submit-source-data-error' )->text();
@@ -1051,13 +1052,13 @@ class SubmitForm {
 	/**
 	 * Handle page move logic
 	 *
-	 * @param Title|null $previousPage The previous page title
+	 * @param Title|null $referenceTitle The previous page title
 	 * @param Title $targetTitle The target page title
 	 * @return array|false Array with [oldTitle, newTitle] or false if no move needed
 	 */
-	protected function handlePageMove( $previousPage, $targetTitle ) {
-		if ( $previousPage && $previousPage->getFullText() !== $targetTitle->getFullText() ) {
-			return [ $previousPage, $targetTitle ];
+	protected function handlePageMove( $referenceTitle, $targetTitle ) {
+		if ( $referenceTitle && $referenceTitle->getFullText() !== $targetTitle->getFullText() ) {
+			return [ $referenceTitle, $targetTitle ];
 		}
 		return false;
 	}
@@ -1075,7 +1076,7 @@ class SubmitForm {
 			if ( $role === SLOT_ROLE_JSONFORMS_METADATA ) {
 				continue;
 			}
-			$content = \JsonForms::getSlotContent( $wikiPage, $role );
+			$content = $slot->getContent()->getText();
 			$slots[$role] = [
 				'model' => $slot->getModel(),
 				'content' => $content,
@@ -1395,7 +1396,7 @@ class SubmitForm {
 			isset( $previousMetadata->slots->{SlotRecord::MAIN}->schema ) &&
 			!empty( $previousMetadata->slots->{SlotRecord::MAIN}->schema )
 		) {
-			$metadata->slots->{SlotRecord::MAIN}->schema = $metadataPrevious->slots->{SlotRecord::MAIN}->schema;
+			$metadata->slots->{SlotRecord::MAIN}->schema = $previousMetadata->slots->{SlotRecord::MAIN}->schema;
 		}
 	}
 
@@ -1600,7 +1601,7 @@ class SubmitForm {
 		$wikiPage = \JsonForms::getWikiPage( $processedData['targetTitle'] );
 
 		// @ATTENTION, if the target page contains a parser function jsonformsrender,
-		// \JsonForms::getSlotContent will be called by the hook onMultiContentSave
+		// \JsonForms::getSlotText will be called by the hook onMultiContentSave
 		// before the content is saved, therefore we need to inject the new
 		// content through a global variable before saving the content
 		if ( $processedData['targetTitle'] && isset( $processedData['slots'] ) && !empty( $processedData['targetSlot'] ) ) {

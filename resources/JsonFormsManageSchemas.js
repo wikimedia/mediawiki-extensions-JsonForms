@@ -72,6 +72,12 @@ JsonFormsManageSchemas.prototype.createDefaultEditor = async function ( config =
 JsonFormsManageSchemas.prototype.initButtons = function ( jsonEditor ) {
 	const deleteButton = jsonEditor.getEditor( 'root.footer.buttons.delete' );
 
+	// @ATTENTION or adjust outer form schema
+	if ( this.formDescriptor.action === 'none' ) {
+		const footerEditor = jsonEditor.getEditor( 'root.footer' );
+		footerEditor.theme.toggle( footerEditor.container, false );
+	}
+
 	if ( !this.formDescriptor.edit ) {
 		deleteButton.theme.toggle( deleteButton.container, false );
 	}
@@ -97,7 +103,7 @@ JsonFormsManageSchemas.prototype.onFormButton = function ( action, buttonEditor 
 
 			const normalizeSchemaName = ( value ) => String( value || '' ).replace( / /g, '_' );
 
-			const initialschemaName = innerEditor.getSchemaName();
+			const initialschemaName = ( innerEditor.initialData || {} )[ 'x-name' ];
 			const currentSchemaName = innerEditor.getValue()[ 'x-name' ];
 			if (
 				initialschemaName &&
@@ -176,7 +182,7 @@ JsonFormsManageSchemas.prototype.deleteArticle = function () {
 					const config = {
 						htmlMessage: mw.msg(
 							'jsonforms-jsmodule-return-errors',
-							result.errors.join( ' ,' )
+							result.errors.join( ', ' )
 						),
 						type: 'error'
 					};
@@ -211,13 +217,6 @@ JsonFormsManageSchemas.prototype.adjustFormSchema = function () {
 };
 
 JsonFormsManageSchemas.prototype.submitForm = function ( innerEditor ) {
-	const structuredValue = innerEditor.getStructuredValue();
-
-	const vars = {};
-	for ( const path in structuredValue.values ) {
-		vars[ path ] = structuredValue.values[ path ].value;
-	}
-
 	// Create a shallow copy to avoid mutating the original
 	const formDescriptor = { ...this.formDescriptor };
 
@@ -228,18 +227,18 @@ JsonFormsManageSchemas.prototype.submitForm = function ( innerEditor ) {
 		return;
 	}
 
-	// $formDescriptor['pagename_formula'] = 'JsonSchema:<name>';
-	// or $formDescriptor['pagename_formula'] = 'JsonSchema:<x-name>';
-	// server-side
-
-	const title = this.processTemplate( formDescriptor.pagename_formula, vars, {
+	const editorValue = innerEditor.getValue();
+	const flatten = JsonForms.Utilities.flattenNested( editorValue );
+	const title = this.processTemplate( formDescriptor.pagename_formula, flatten, {
 		replaceAngularBrackets: true
 	} );
+
+	const structuredValue = innerEditor.getStructuredValue();
 
 	// *** submission data are arbitrary and depend on the
 	// SubmitProcessor
 	const data = {
-		value: innerEditor.getValue(),
+		value: editorValue,
 		// edit_page is set via $formDescriptor['edit_page']
 		// so on move 'edit_page' will be the source and options.tite
 		// the target
@@ -284,7 +283,7 @@ resolve()
 					const config = {
 						htmlMessage: mw.msg(
 							'jsonforms-jsmodule-return-errors',
-							result.errors.join( ' ,' )
+							result.errors.join( ', ' )
 						),
 						type: 'error'
 					};

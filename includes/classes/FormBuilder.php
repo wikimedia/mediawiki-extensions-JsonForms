@@ -181,23 +181,23 @@ class FormBuilder {
 			}
 
 			$slotMetadata = $metadata->slots->$slotRole;
-			$content = \JsonForms::getSlotContent( $wikiPage, $slotRole );
+			$text = \JsonForms::getSlotText( $wikiPage, $slotRole );
 
-			if ( !$content ) {
+			if ( !$text ) {
 				return;
 			}
 
-			$json = \JsonForms::processFormData( $content, $slotMetadata );
+			$json = \JsonForms::processFormData( $text, $slotMetadata );
 
 		} else {
 			$role = $this->formDescriptor->slot ?? SlotRecord::MAIN;
-			$content = \JsonForms::getSlotContent( $wikiPage, $role );
+			$text = \JsonForms::getSlotText( $wikiPage, $role );
 
-			if ( !$content ) {
+			if ( !$text ) {
 				return;
 			}
 
-			$json = SlotEditor::parseMaybeJSON( $content );
+			$json = SlotEditor::parseMaybeJSON( $text );
 		}
 
 		$jsonData = $this->extractJsonData( $json );
@@ -366,21 +366,21 @@ class FormBuilder {
 	 * @return void
 	 */
 	private function setEditorConfig(): void {
-		// either schema or edit_schema
-		$this->outerFormSchema->properties->form->properties->editor->{'x-input-config'}->schema = json_encode(
-			$this->processedSchema
-		);
-
-		// edit_path
-		if ( !empty( $this->formDescriptor->edit_path ) ) {
-			$this->outerFormSchema->properties->form->properties->editor->{'x-input-config'}->edit_path =
-				$this->formDescriptor->edit_path;
+		if ( !isset( $this->outerFormSchema->properties->form->properties->editor->{'x-input-config'} ) ) {
+			$this->outerFormSchema->properties->form->properties->editor->{'x-input-config'} = new stdClass();
 		}
 
-		// display_path
+		$config = $this->outerFormSchema->properties->form->properties->editor->{'x-input-config'};
+
+		// either schema or edit_schema
+		$config->schema = json_encode( $this->processedSchema );
+		$config->schemaName = $this->schemaName;
+
+		if ( !empty( $this->formDescriptor->edit_path ) ) {
+			$config->edit_path = $this->formDescriptor->edit_path;
+		}
 		if ( !empty( $this->formDescriptor->display_path ) ) {
-			$this->outerFormSchema->properties->form->properties->editor->{'x-input-config'}->display_path =
-				$this->formDescriptor->display_path;
+			$config->display_path = $this->formDescriptor->display_path;
 		}
 	}
 

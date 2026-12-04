@@ -147,7 +147,7 @@ JsonFormsEditSchema.prototype.submitForm = function () {
 					const config = {
 						htmlMessage: mw.msg(
 							'jsonforms-jsmodule-return-errors',
-							result.errors.join( ' ,' )
+							result.errors.join( ', ' )
 						),
 						type: 'error'
 					};

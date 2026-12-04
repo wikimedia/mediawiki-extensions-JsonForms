@@ -84,7 +84,7 @@ class EditSchema extends SubmitForm {
 
 		$isDataOnly = $targetSlot === SlotRecord::MAIN;
 
-		$contentModelMainSlot = $this->getContentModel( $data, $targetTitle );
+		$contentModelMainSlot = $this->getMainSlotContentModel( $data, $targetTitle );
 		$metadata = $this->buildMetadata( $data, $targetSlot, $contentModelMainSlot, $previousMetadata );
 
 		$slotMetadata = &$metadata->slots->{$targetSlot};

@@ -125,18 +125,30 @@ class PageForms extends SubmitForm {
 			return ResultWrapper::failure( $errors[0] );
 		}
 
-		$previousPage = $this->getPreviousPage( $data );
-		$previousTargetTitle = $previousPage ?: $targetTitle;
+		$referenceTitle = $this->getReferenceTitle( $data );
+		$referenceTargetTitle = $referenceTitle ?: $targetTitle;
 
-		$isNewPage = !$targetTitle->isKnown() && !$previousPage;
+		$isNewPage = !$targetTitle->isKnown() && !$referenceTitle;
 
-		$contentModelMainSlot = $this->getContentModel( $data, $previousTargetTitle );
 		$mainSlotContent = $this->getMainContent( $data, $targetTitle, $isNewPage );
 
-		$movePage = $this->handlePageMove( $previousPage, $targetTitle );
+		$referenceWikiPage = \JsonForms::getWikiPage( $referenceTargetTitle );
+		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $referenceWikiPage );
+
+		if (
+			$targetTitle->getFullText() === $data->config->currentTitle &&
+			$targetSlot === SlotRecord::MAIN
+		) {
+			return ResultWrapper::failure(
+				$this->context->msg( 'jsonforms-special-submit-target-source-slot-conflict' )->text()
+			);
+		}
+
+		$contentModelMainSlot = $this->getMainSlotContentModel( $data, $referenceTargetTitle );
+
+		$movePage = $this->handlePageMove( $referenceTitle, $targetTitle );
 
 		$wikiPage = \JsonForms::getWikiPage( $targetTitle );
-		$previousWikiPage = \JsonForms::getWikiPage( $previousTargetTitle );
 
 		if ( !$wikiPage ) {
 			return ResultWrapper::failure(
@@ -155,33 +167,22 @@ class PageForms extends SubmitForm {
 		if (
 			!$isNewPage &&
 			$contentModelMainSlot &&
-			$previousTargetTitle &&
-			$previousTargetTitle->getContentModel() !== $contentModelMainSlot
+			$referenceTargetTitle &&
+			$referenceTargetTitle->getContentModel() !== $contentModelMainSlot
 		) {
-			$this->updateContentModel( $previousTargetTitle, $wikiPage, $contentModelMainSlot, $errors );
+			$this->updateContentModel( $referenceTargetTitle, $wikiPage, $contentModelMainSlot, $errors );
 		}
 
 		if ( count( $errors ) ) {
 			return ResultWrapper::failure( $errors[0] );
 		}
 
-		$targetSlot = $this->determineTargetSlot( $data, $isNewPage, $mainSlotContent, $previousWikiPage );
-
-		if (
-			$targetTitle->getFullText() === $data->config->currentTitle &&
-			$targetSlot === SlotRecord::MAIN
-		) {
-			return ResultWrapper::failure(
-				$this->context->msg( 'jsonforms-special-submit-target-source-slot-conflict' )->text()
-			);
-		}
-
-		$previousMetadata = \JsonForms::getMetadata( $previousWikiPage );
+		$previousMetadata = \JsonForms::getMetadata( $referenceWikiPage );
 
 		$metadata = $this->buildMetadata( $data, $targetSlot, $contentModelMainSlot, $previousMetadata );
 		$slotMetadata = &$metadata->slots->{$targetSlot};
 
-		$this->processStructuredValue( $data, $slotMetadata, $targetSlot, $previousWikiPage, $errors );
+		$this->processStructuredValue( $data, $slotMetadata, $targetSlot, $referenceWikiPage, $errors );
 
 		if ( count( $errors ) ) {
 			return ResultWrapper::failure( $errors[0] );
@@ -192,7 +193,7 @@ class PageForms extends SubmitForm {
 			$data->structuredValue,
 			$slotMetadata,
 			$targetSlot,
-			$previousWikiPage,
+			$referenceWikiPage,
 			$errors
 		);
 
@@ -200,7 +201,7 @@ class PageForms extends SubmitForm {
 			return ResultWrapper::failure( $errors[0] );
 		}
 
-		$dataToSave = $this->handlePartialEdit( $data, $previousWikiPage, $targetSlot, $dataToSave, $errors );
+		$dataToSave = $this->handlePartialEdit( $data, $referenceWikiPage, $targetSlot, $dataToSave, $errors );
 
 		if ( count( $errors ) ) {
 			return ResultWrapper::failure( $errors[0] );

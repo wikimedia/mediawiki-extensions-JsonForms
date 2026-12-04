@@ -6,7 +6,7 @@ export default {
 	default_additional_properties: false,
 	use_lazy_properties: 'threshold', // never, always, threshold
 	lazy_properties_threshold: 6,
-	lazy_properties_layout: 'search+buttons',	// search, buttons, search+buttons, sidebar
+	lazy_properties_layout: 'search+buttons', // search, buttons, search+buttons, sidebar
 	remove_empty_scalar_properties: true,
 	remove_false_properties: false,
 	debug: false,
@@ -25,20 +25,78 @@ export default {
 		// subeditor access
 		const editorAB = jsoneditor.watch('root.a.b', (editor) => {
 			// do something when the value changes
-			// console.log('^^editorAB', editor.getValue());
+			// console.log('editorAB', editor.getValue());
 		});
 
 		// another way to register an event, this will fire
 		// for each editor in the page, including nested editors
 		// in the same form
 		const context = this;
-		const onPagedLayoutSetPage = function (thisJsonFormsInstance, jsoneditor, eventData) {
-			// console.log('event onPagedLayoutSetPage via event registration', jsoneditor, eventData);
+		const handleEvent = function (
+			thisJsonFormsInstance,
+			jsoneditor,
+			eventData,
+		) {
+			eventData = eventData || {};
+			switch (eventData.type) {
+				case 'change':
+				case 'buildComplete':
+				case 'ready':
+				case 'fancyTreeClickItem':
+				case 'fancyTreeSelectItem':
+				case 'pagedLayoutSetPage':
+					break;
+			}
 		};
+
+		// available events:
+		// * change
+		// * buildComplete
+		// * ready
+		// * fancyTreeClickItem
+		// * fancyTreeSelectItem
+		// * pagedLayoutSetPage
+		jsonFormsInstance.registerEvent(context, 'change', handleEvent);
+		jsonFormsInstance.registerEvent(context, 'buildComplete', handleEvent);
+		jsonFormsInstance.registerEvent(context, 'ready', handleEvent);
+		jsonFormsInstance.registerEvent(context, 'fancyTreeClickItem', handleEvent);
 		jsonFormsInstance.registerEvent(
 			context,
-			'pagedLayoutSetPage',
-			onPagedLayoutSetPage,
+			'fancyTreeSelectItem',
+			handleEvent,
+		);
+		jsonFormsInstance.registerEvent(context, 'pagedLayoutSetPage', handleEvent);
+
+		const onBeforSubEditorConstructor = function (editor) {};
+
+		const onAfterSubEditorConstructor = function (editor) {};
+
+		const onGetRegularInputWidget = function (
+			inputName,
+			inputConfig,
+			options,
+		) {};
+
+		const onMetaSchemaFormatToInput = function (editor, { item, watched }) {};
+
+		const onDescribedByFetchSchema = function (ref, editor) {};
+		// available hooks
+		JsonForms.registerHook(
+			'beforSubEditorConstructor',
+			onBeforSubEditorConstructor,
+		);
+		JsonForms.registerHook(
+			'afterSubEditorConstructor',
+			onAfterSubEditorConstructor,
+		);
+		JsonForms.registerHook('getRegularInputWidget', onGetRegularInputWidget);
+		JsonForms.registerHook(
+			'metaSchemaFormatToInput',
+			onMetaSchemaFormatToInput,
+		);
+		JsonForms.registerHook(
+			'onDescribedByFetchSchema',
+			onDescribedByFetchSchema,
 		);
 	},
 	callbacks: {
@@ -201,7 +259,7 @@ export default {
 				const validation = jsonEditor.validate();
 				if (!validation.length) {
 					const optionsEditor = jsonForm.getEditor('root.form.options');
-					if (!jsonForm .submitForm ) {
+					if (!jsonForm.submitForm) {
 						// out of context
 						return;
 					}
@@ -263,3 +321,4 @@ export default {
 		},
 	},
 };
+

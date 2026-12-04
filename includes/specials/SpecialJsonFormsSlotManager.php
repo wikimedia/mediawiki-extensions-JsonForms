@@ -107,6 +107,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 		if ( !isset( $jsonForm->properties->editor->{'x-input-config'} ) ) {
 			$jsonForm->properties->editor->{'x-input-config'} = new stdClass();
 		}
+		$config = $jsonForm->properties->editor->{'x-input-config'};
 
 		$startValInnerForm = new stdClass();
 		$editPage = null;
@@ -141,12 +142,12 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 					if ( isset( $slotMetadata->editor ) ) {
 						$val->editor = $slotMetadata->editor;
 					}
-					$content = \JsonForms::getSlotContent( $wikiPage, $role );
+					$text = \JsonForms::getSlotText( $wikiPage, $role );
 
 					$editor = isset( $val->editor ) ? strtolower( $val->editor ) : 'source';
 					switch ( $editor ) {
 						case 'jsonforms':
-							$json = \JsonForms::processFormData( $content, $slotMetadata );
+							$json = \JsonForms::processFormData( $text, $slotMetadata );
 							$schemaName = $metadata->slots->$role->schema ?? '';
 							$val->content = json_encode( [
 								'schema' => $schemaName,
@@ -161,7 +162,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 							// *** currently not used, it depends on the provided schema
 							if ( $subschemaType === 'object' ) {
 								$val->content = new stdClass();
-								$val->content->content = $content;
+								$val->content->content = $text;
 								if ( !isset( $slotMetadata->editorOptions ) ) {
 									$slotMetadata->editorOptions = new stdClass();
 								}
@@ -170,7 +171,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 								SchemaUtils::setValueByPath( $innerSchema, $inputConfigPath, $slotMetadata->editorOptions );
 
 							} else {
-								$val->content = $content;
+								$val->content = $text;
 							}
 					}
 				};
@@ -195,9 +196,8 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 			}
 		}
 
-		$jsonForm->properties->editor->{'x-input-config'}->schema = json_encode(
-			$innerSchema,
-		);
+		$config->schema = json_encode( $innerSchema );
+		$config->schemaName = 'Core/SlotManager';
 
 		// Create formData as stdClass
 		$formData = new stdClass();

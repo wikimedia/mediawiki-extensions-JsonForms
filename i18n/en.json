@@ -117,6 +117,10 @@
 	"jsonforms-parserfunction-error-no-form": "no form",
 	"jsonforms-parserfunction-error-no-schema": "no schema",
 	"jsonforms-parserfunction-error-no-data": "no data",
+	"jsonforms-parserfunction-error-no-slot": "no slot",
+	"jsonforms-parserfunction-error-no-role": "no slot",
+	"jsonforms-parserfunction-error-no-label": "no label",
+	"jsonforms-slot-view-button-label": "show slot \"$1\"",
 	"jsonforms-parserfunction-error-no-metadata": "no metadata",
 	"jsonforms-parserfunction-internal-error": "internal error",
 	"jsonforms-parserfunction-error-data-mismatch": "data mismatch",
@@ -342,6 +346,7 @@
 
 	"jsonforms-instance-there-are-errors": "There are errors",
 	"jsonforms-instance-popup-button-info-message": "Using schema <a target=\"_blank\" href=\"$1\">$2</a> via form descriptor <a target=\"_blank\" href=\"$3\">$4</a>",
+	"jsonforms-editor-popup-button-info-message": "Using schema <a target=\"_blank\" href=\"$1\">$2</a>",
 	"jsonforms-instance-rename-schema": "This will rename the schema, ok ?",
 	"jsonforms-instance-delete-article": "Delete schema's article, ok ?",
 	"jsonforms-instance-schema-required": "schema is required",

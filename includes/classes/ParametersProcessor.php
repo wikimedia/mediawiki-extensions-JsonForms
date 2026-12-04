@@ -202,7 +202,9 @@ class ParametersProcessor {
 		}
 
 		foreach ( $argv as $value ) {
-			if ( strpos( $value, '=' ) !== false ) {
+			$isUrl = filter_var( $value, FILTER_VALIDATE_URL ) !== false;
+
+			if ( !$isUrl && strpos( $value, '=' ) !== false ) {
 				[ $k, $v ] = explode( '=', $value, 2 );
 				$k = trim( $k );
 				$k_ = str_replace( ' ', '_', $k );
@@ -264,6 +266,8 @@ class ParametersProcessor {
 		if ( $value === null ) {
 			return $default;
 		}
+
+		$type = preg_replace( '/^(string|int|integer|float|number|bool|boolean)-(array)$/', '$2-$1', $type );
 
 		switch ( $type ) {
 			case 'int':

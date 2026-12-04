@@ -64,6 +64,7 @@ class SpecialJsonFormsTests extends SpecialPage {
 
 		$config = (object)[
 			'schema' => $jsonForm,
+			'schemaName' => 'Core/TestFormUI',
 			'formDescriptor' => (object)[
 				'editor_options' => (object)[
 					'base_options' => 'MediaWiki:JsonFormsOptions',

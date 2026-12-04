@@ -110,14 +110,14 @@ class SpecialJsonFormsEdit extends SpecialPage {
 
 			if ( $targetSlot ) {
 				$slotMetadata = $metadataSlots->$targetSlot;
-				$content = \JsonForms::getSlotContent( $wikiPage, $targetSlot );
+				$text = \JsonForms::getSlotText( $wikiPage, $targetSlot );
 
 				if ( isset( $slotMetadata->schema ) ) {
 					$startVal->form->schema->selectedSchema->schemaName = $slotMetadata->schema;
 				}
 
-				if ( $content ) {
-					$json = \JsonForms::processFormData( $content, $slotMetadata );
+				if ( $text ) {
+					$json = \JsonForms::processFormData( $text, $slotMetadata );
 					$startVal->form->schema->selectedSchema->editor = $json;
 				}
 

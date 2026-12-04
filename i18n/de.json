@@ -116,6 +116,10 @@
 	"jsonforms-parserfunction-error-no-form": "Kein Formular",
 	"jsonforms-parserfunction-error-no-schema": "Kein Schema",
 	"jsonforms-parserfunction-error-no-data": "Keine Daten",
+	"jsonforms-parserfunction-error-no-slot": "Kein Slot",
+	"jsonforms-parserfunction-error-no-role": "Kein Slot",
+	"jsonforms-parserfunction-error-no-label": "Keine Beschriftung",
+	"jsonforms-slot-view-button-label": "Slot \"$1\" anzeigen",
 	"jsonforms-parserfunction-error-no-metadata": "Keine Metadaten",
 	"jsonforms-parserfunction-internal-error": "Interner Fehler",
 	"jsonforms-parserfunction-error-data-mismatch": "Daten stimmen nicht überein",
@@ -339,6 +343,7 @@
 
 	"jsonforms-instance-there-are-errors": "Es sind Fehler vorhanden",
 	"jsonforms-instance-popup-button-info-message": "Verwendung des Schemas <a target=\"_blank\" href=\"$1\">$2</a> über den Formulardeskriptor <a target=\"_blank\" href=\"$3\">$4</a>",
+	"jsonforms-editor-popup-button-info-message": "Verwendetes Schema: <a target=\"_blank\" href=\"$1\">$2</a>",
 	"jsonforms-instance-rename-schema": "Dadurch wird das Schema umbenannt, ok ?",
 	"jsonforms-instance-delete-article": "Den Artikel des Schemas löschen, ok ?",
 	"jsonforms-instance-schema-required": "Schema ist erforderlich",

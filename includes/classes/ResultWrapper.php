@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * This file is part of the MediaWiki extension JsonForms.
+ *
+ * @license GPL-2.0-or-later
+ */
+
 namespace MediaWiki\Extension\JsonForms;
 
 class ResultWrapper {

@@ -67,7 +67,7 @@ export default {
 		);
 		jsonFormsInstance.registerEvent(context, 'pagedLayoutSetPage', handleEvent);
 
-		const onBeforSubEditorConstructor = function (editor) {};
+		const onBeforeSubEditorConstructor = function (editor) {};
 
 		const onAfterSubEditorConstructor = function (editor) {};
 
@@ -82,8 +82,8 @@ export default {
 		const onDescribedByFetchSchema = function (ref, editor) {};
 		// available hooks
 		JsonForms.registerHook(
-			'beforSubEditorConstructor',
-			onBeforSubEditorConstructor,
+			'beforeSubEditorConstructor',
+			onBeforeSubEditorConstructor,
 		);
 		JsonForms.registerHook(
 			'afterSubEditorConstructor',

@@ -141,7 +141,6 @@
 					"default",
 					"additionalProperties",
 					"x-default-properties",
-					"x-ui-name",
 					"definitions",
 					"$defs",
 					"maxProperties",
@@ -174,7 +173,6 @@
 					"readOnly",
 					"writeOnly",
 					"x-value-converter",
-					"x-ui-name",
 					"x-runtime-only",
 					"x-create-only",
 					"x-render-template"
@@ -1722,9 +1720,9 @@
 							},
 							"description": "List of property names that should be included by default"
 						},
-						"x-ui-name": {
+						"x-ui-schema": {
 							"type": "string",
-							"description": "Name of the UI schema to display from x-additional-properties-ui list"
+							"description": "Name of the UI schema used to override the base schema. (only used by the SchemaBuilder in conjunction with x-value-converter)"
 						},
 						"definitions": {
 							"type": "object",

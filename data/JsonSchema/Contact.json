@@ -143,7 +143,6 @@
 				"type": "string",
 				"format": "email",
 				"title": "Email Address",
-				"description": "An email address",
 				"x-input-config": {
 					"icon": "message"
 				}
@@ -158,8 +157,7 @@
 				"type": "string",
 				"x-format": "tel",
 				"title": "Phone Number",
-				"pattern": "^[+]?[0-9\\s\\-()]{7,}$",
-				"description": "A phone number"
+				"pattern": "^[+]?[0-9\\s\\-()]{7,}$"
 			},
 			"uniqueItems": true,
 			"description": "Phone numbers",
@@ -172,7 +170,6 @@
 				"type": "string",
 				"format": "uri",
 				"title": "Link",
-				"description": "A URL link",
 				"x-input-config": {
 					"icon": "link"
 				}
@@ -193,7 +190,6 @@
 			"items": {
 				"type": "string",
 				"title": "Language",
-				"description": "A language spoken by the contact",
 				"x-input-config": {
 					"icon": "textLanguage"
 				}

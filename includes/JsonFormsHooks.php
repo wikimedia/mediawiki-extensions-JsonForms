@@ -25,7 +25,7 @@ define( 'SLOT_ROLE_JSONFORMS_DATA', 'jsonforms-data' );
 define( 'SLOT_ROLE_JSONFORMS_METADATA', 'jsonforms-metadata' );
 
 use MediaWiki\Extension\JsonForms\Aliases\Html as HtmlClass;
-use MediaWiki\Extension\JsonForms\ServeContent;
+use MediaWiki\Extension\JsonForms\Utils\ServeContent;
 use MediaWiki\MediaWikiServices;
 
 class JsonFormsHooks {

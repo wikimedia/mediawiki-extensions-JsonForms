@@ -216,7 +216,7 @@ class ParametersProcessor {
 			}
 		}
 
-		$this->named = SchemaUtils::flatToNested( $named, '.' );
+		$this->named = self::flatToNested( $named, '.' );
 		$this->unnamed = $unnamed;
 	}
 
@@ -342,6 +342,66 @@ class ParametersProcessor {
 			}
 		}
 		return $ret;
+	}
+
+	/**
+	 * @see https://github.com/SemanticMediaWiki/SemanticResultFormats/blob/master/formats/datatables/DataTables.php
+	 *
+	 * Convert a flat array with dotted keys into a nested array.
+	 *
+	 * Parent rule (order-independent):
+	 *  - `false` at a path replaces any nested children under it;
+	 *  - `true` at a path is a no-op if children exist, else it stays
+	 *    as the `true` leaf.
+	 *
+	 * Examples:
+	 *   [ 'a' => false, 'a.b' => 'c' ]  →  [ 'a' => false ]
+	 *   [ 'a' => true,  'a.b' => 'c' ]  →  [ 'a' => [ 'b' => 'c' ] ]
+	 *   [ 'a' => false ]                →  [ 'a' => false ]
+	 *   [ 'a' => true  ]                →  [ 'a' => true ]
+	 *
+	 * @param array $params
+	 * @param string $sep
+	 * @return array
+	 */
+	public static function flatToNested( array $params, string $sep = '.' ): array {
+		$result = [];
+
+		foreach ( $params as $key => $value ) {
+			$parts = explode( $sep, (string)$key );
+			$last = count( $parts ) - 1;
+
+			$node = &$result;
+			foreach ( $parts as $i => $part ) {
+				if ( $i === $last ) {
+					if ( is_bool( $value ) ) {
+						// false always replaces a subtree; true only if
+						// there is no subtree to preserve
+						if ( $value === false || !isset( $node[$part] ) || !is_array( $node[$part] ) ) {
+							$node[$part] = $value;
+						}
+					} elseif ( !isset( $node[$part] ) || !is_bool( $node[$part] ) ) {
+						$node[$part] = $value;
+					}
+					break;
+				}
+
+				if ( isset( $node[$part] ) && is_bool( $node[$part] ) ) {
+					if ( $node[$part] === false ) {
+						// false blocks further descent
+						break;
+					}
+
+					$node[$part] = [];
+				} elseif ( !isset( $node[$part] ) || !is_array( $node[$part] ) ) {
+					$node[$part] = [];
+				}
+				$node = &$node[$part];
+			}
+			unset( $node );
+		}
+
+		return $result;
 	}
 
 }

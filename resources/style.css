@@ -589,6 +589,12 @@
 	--oo-icon-extra: 2em; /* extra padding for iconElement */
 }
 
+.oo-ui-horizontalLayout .oo-ui-textInputWidget,
+.oo-ui-horizontalLayout .oo-ui-numberInputWidget,
+.oo-ui-horizontalLayout .oo-ui-dropdownInputWidget {
+	max-width: 16em;
+}
+
 .mw-widget-dateInputWidget-calendar {
 	z-index: 99;
 }

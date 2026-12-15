@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * This file is part of the MediaWiki extension JsonForms.
+ *
+ * @license GPL-2.0-or-later
+ */
+
 namespace MediaWiki\Extension\JsonForms;
 
 use stdClass;
@@ -320,99 +326,44 @@ class SchemaUtils {
 	/**
 	 * @param stdClass|array $schema
 	 * @param callable $callback
-	 * @return stdClass
+	 * @param array $path
+	 * @param stdClass|array|null $parent
+	 * @param int|string|null $parentKey
+	 * @param bool &$shouldContinue
+	 * @return stdClass|array
 	 */
 	public static function traverseSchema(
 		$schema,
 		callable $callback,
-		$path = [],
-		&$parent = null,
+		array $path = [],
+		$parent = null,
 		$parentKey = null,
 		&$shouldContinue = true
 	) {
 		if ( $parent === null ) {
 			$shouldContinue = true;
-
-			$result = $callback( $schema, '', $schema, [] );
-			if ( $result === false ) {
-				$shouldContinue = false;
-				return $schema;
-			}
-
-			// Traverse children
-			if ( is_object( $schema ) ) {
-				foreach ( get_object_vars( $schema ) as $key => $value ) {
-					if ( !$shouldContinue ) {
-						break;
-					}
-					self::traverseSchema(
-						$value,
-						$callback,
-						[ $key ],
-						$schema,
-						$key,
-						$shouldContinue
-					);
-				}
-			} elseif ( is_array( $schema ) ) {
-				foreach ( $schema as $key => $value ) {
-					if ( !$shouldContinue ) {
-						break;
-					}
-					self::traverseSchema(
-						$value,
-						$callback,
-						[ $key ],
-						$schema,
-						$key,
-						$shouldContinue
-					);
-				}
-			}
-
-			return $schema;
 		}
 
-		// Process current node
-		$result = $callback( $parent, $parentKey, $schema, $path );
+		$result = $parent === null
+			? $callback( $schema, '', $schema, [] )
+			: $callback( $parent, $parentKey, $schema, $path );
+
 		if ( $result === false ) {
 			$shouldContinue = false;
 			return $schema;
 		}
 
-		// Recurse into children
-		if ( is_object( $schema ) ) {
-			foreach ( get_object_vars( $schema ) as $key => $value ) {
-				if ( !$shouldContinue ) {
-					break;
-				}
-				$newPath = $path;
-				$newPath[] = $key;
-				self::traverseSchema(
-					$value,
-					$callback,
-					$newPath,
-					$schema,
-					$key,
-					$shouldContinue
-				);
+		if ( !is_object( $schema ) && !is_array( $schema ) ) {
+			return $schema;
+		}
+
+		$children = is_object( $schema ) ? get_object_vars( $schema ) : $schema;
+
+		foreach ( $children as $key => $value ) {
+			if ( !$shouldContinue ) {
+				break;
 			}
-		} elseif ( is_array( $schema ) ) {
-			foreach ( $schema as $key => $value ) {
-				if ( !$shouldContinue ) {
-					break;
-				}
-				$newPath = $path;
-				$newPath[] = $key;
-				self::traverseSchema(
-					$value,
-					$callback,
-					$newPath,
-					$schema,
-					$key,
-					$shouldContinue
-				);
-			}
+			self::traverseSchema( $value, $callback, [ ...$path, $key ], $schema, $key, $shouldContinue );
 		}
 
 		return $schema;
@@ -461,25 +412,21 @@ class SchemaUtils {
 	 * @param string $sep
 	 * @return array
 	 */
-	public static function flatToNested( $params, $sep = '.' ) {
+	public static function flatToNested( array $params, string $sep = '.' ): array {
 		$result = [];
 
 		foreach ( $params as $key => $value ) {
-			if ( strpos( $key, $sep ) === false ) {
-				$result[$key] = $value;
+			$parts = explode( $sep, $key );
 
-			} else {
-				$parts = explode( $sep, $key );
-
-				$nested = array_reduce(
-					array_reverse( $parts ),
-					static function ( $carry, $part ) {
-						return [ $part => $carry ];
-					},
-					$value
-				);
-				$result = array_merge_recursive( $result, $nested );
+			$node = &$result;
+			foreach ( $parts as $part ) {
+				if ( !isset( $node[$part] ) || !is_array( $node[$part] ) ) {
+					$node[$part] = [];
+				}
+				$node = &$node[$part];
 			}
+			$node = $value;
+			unset( $node );
 		}
 
 		return $result;

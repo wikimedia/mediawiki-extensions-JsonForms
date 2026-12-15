@@ -1053,6 +1053,11 @@
 					"type": "object",
 					"x-default-properties": [],
 					"properties": {
+						"publish_file_before_submit": {
+							"type": "boolean",
+							"title": "publish file before submit",
+							"description": "Complete stashed upload before form submission"
+						},
 						"accept": {
 							"type": "array",
 							"items": {

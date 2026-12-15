@@ -232,7 +232,7 @@ class SubmitForm {
 			$thisClass,
 			$targetSlot,
 			$wikiPage,
-			$errors
+			&$errors
 		) {
 			$path = implode( '.', $pathArr );
 

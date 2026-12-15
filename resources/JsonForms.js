@@ -151,7 +151,7 @@ JsonForms.registerHook = function ( name, fn ) {
 
 JsonForms.prototype.hooks = function ( name, args ) {
 	// available hooks:
-	// * beforSubEditorConstructor
+	// * beforeSubEditorConstructor
 	// * afterSubEditorConstructor
 	// * getRegularInputWidget
 	// * metaSchemaFormatToInput (enum provider)

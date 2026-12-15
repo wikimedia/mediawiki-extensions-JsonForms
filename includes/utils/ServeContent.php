@@ -1,6 +1,12 @@
 <?php
 
-namespace MediaWiki\Extension\JsonForms;
+/**
+ * This file is part of the MediaWiki extension JsonForms.
+ *
+ * @license GPL-2.0-or-later
+ */
+
+namespace MediaWiki\Extension\JsonForms\Utils;
 
 use MediaWiki\Content\Content;
 use MediaWiki\Request\WebResponse;

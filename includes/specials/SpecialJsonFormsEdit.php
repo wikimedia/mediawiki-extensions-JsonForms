@@ -148,6 +148,12 @@ class SpecialJsonFormsEdit extends SpecialPage {
 
 		$formData = new stdClass();
 		$formData->schema = $jsonForm;
+
+		$formDescriptor = \JsonForms::getSourceSchema( 'Default', 'JsonForm' );
+		$formDescriptor->name = 'Default';
+		unset( $formDescriptor->inline_css );
+
+/*
 		$formData->formDescriptor = (object)[
 			'edit' => $editTitle->getFullText(),
 			'editor_options' => (object)[
@@ -156,6 +162,10 @@ class SpecialJsonFormsEdit extends SpecialPage {
 			],
 			'width' => 'auto'
 		];
+*/
+		$formData->formDescriptor = $formDescriptor;
+		$formData->edit = $editTitle->getFullText();
+		$formData->width = 'auto';
 
 		$formData->metadata = $metadata;
 

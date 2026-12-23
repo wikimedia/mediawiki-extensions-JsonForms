@@ -415,8 +415,14 @@ class JsonForms {
 
 		$title = TitleClass::newFromText( $titleText );
 		$wikiPage = self::getWikiPage( $title );
-		$text = self::getSlotText( $wikiPage, $allParameters['slot'] );
 
+		$slot = $allParameters['slot'];
+		$originalNamed = $parametersProcessor->getOriginalNamed();
+		if ( empty( $originalNamed['slot'] ) ) {
+			$slot = self::getDataRole( $wikiPage );
+		}
+
+		$text = self::getSlotText( $wikiPage, $slot );
 		$json = $text ? json_decode( $text, false ) : [];
 
 		if ( !empty( $allParameters['path'] ) ) {
@@ -432,7 +438,7 @@ class JsonForms {
 			return [ $ret, 'noparse' => true, 'isHTML' => true ];
 		}
 
-		$slotMetadata = self::getMetadata( $wikiPage, $allParameters['slot'] );
+		$slotMetadata = self::getMetadata( $wikiPage, $slot );
 
 		if ( empty( (array)$slotMetadata ) || empty( $slotMetadata->schema ) ) {
 			$ret = self::printError(
@@ -603,6 +609,17 @@ class JsonForms {
 	public static function getPageForm( $user, $output, $formDescriptor ) {
 		$builder = new FormBuilder( $user, $output, $formDescriptor );
 		return $builder->build();
+	}
+
+	/**
+	 * @param User $user
+	 * @param Output $output
+	 * @param array $formDescriptor
+	 * @return array
+	 */
+	public static function getFormData( $user, $output, $formDescriptor ) {
+		$builder = new FormBuilder( $user, $output, $formDescriptor );
+		return $builder->buildJson();
 	}
 
 	/**
@@ -1016,6 +1033,42 @@ class JsonForms {
 	}
 
 	/**
+	 * @param OutputPage $outputPage
+	 * @param Title|MediaWiki\Title\Title $specialTitle
+	 * @param Title|MediaWiki\Title\Title $title
+	 * @param string $messageKey
+	 * @return void
+	 */
+	public static function renderNamespaceMessage(
+		OutputPage $outputPage,
+		$specialTitle,
+		$title,
+		string $messageKey,
+	): void {
+		$outputPage->enableOOUI();
+
+		$url = $specialTitle->getLinkURL( [
+			'action' => 'edit',
+			'pageid' => $title->getID()
+		] );
+
+		$html = new \OOUI\MessageWidget( [
+			'type' => 'info',
+			'icon' => 'edit',
+			'label' => new \OOUI\HtmlSnippet(
+				wfMessage( $messageKey, $url )->text()
+			),
+		] );
+
+		// display OOUI icons
+		$outputPage->addModuleStyles( [
+			'oojs-ui.styles.icons-editing-core'
+		] );
+
+		$outputPage->prependHTML( (string)$html );
+	}
+
+	/**
 	 * @param Title|MediaWiki\Title\Title $title
 	 * @return bool
 	 */
@@ -1048,7 +1101,7 @@ class JsonForms {
 		// JsonSchema:SchemaBuilder/EnumProvider
 		// from the api
 		if ( !$path ) {
-			$title = TitleClass::newFromText( $name );
+			$title = TitleClass::newFromText( $name, $path ?? NS_JSONSCHEMA );
 			if ( $title && $title->isKnown() ) {
 				$name = $title->getText();
 				$ns = $title->getNamespace();
@@ -1134,8 +1187,15 @@ class JsonForms {
 			];
 
 			$errors = [];
-			$timestamp = wfTimestampNow();
-			self::importRevision( $title, $slots, $timestamp, $errors );
+			if ( $title->isKnown() ) {
+				$user = User::newSystemUser( 'Maintenance script', [ 'steal' => true ] );
+				self::saveRevision( $user, $title, $slots, $errors );
+
+			} else {
+				$timestamp = wfTimestampNow();
+				self::importRevision( $title, $slots, $timestamp, $errors );
+			}
+
 			if ( count( $errors ) ) {
 			// "Invalid json:" . implode( PHP_EOL, $errors)
 				throw new ErrorPageError( 'jsonforms-json-error-title', 'jsonforms-json-error', [ $errors[0], $title->getFullText() ] );
@@ -1332,13 +1392,20 @@ class JsonForms {
 	 * @param WikiPage $wikiPage
 	 * @return string|null
 	 */
-	public static function getFirstJsonSlot( WikiPage $wikiPage ): ?string {
+	public static function getDataRole( WikiPage $wikiPage ): ?string {
 		$revisionRecord = $wikiPage->getRevisionRecord();
 		if ( !$revisionRecord ) {
 			return null;
 		}
 
-		foreach ( $revisionRecord->getSlots()->getSlots() as $role => $slot ) {
+		$slots = $revisionRecord->getSlots()->getSlots();
+		foreach ( $slots as $role => $slot ) {
+			if ( $role === SLOT_ROLE_JSONFORMS_DATA ) {
+				return $role;
+			}
+		}
+
+		foreach ( $slots as $role => $slot ) {
 			if ( $slot->getContent() instanceof JsonContent ) {
 				return $role;
 			}

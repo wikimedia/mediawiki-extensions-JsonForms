@@ -41,13 +41,13 @@ class TemplateRender extends BaseRender {
 
 	/**
 	 * @param stdClass $data
-	 * @param string $templatePrefix
+	 * @param string|null $template
 	 * @return string
 	 */
-	public function render( $data ) {
+	public function render( $data, $template = null ) {
 		$this->checkMetadataConsistency( $data );
 
-		$templatePrefix = 'Template:' . ( $this->parameters['template'] ?? $this->parameters['schema'] );
+		$templatePrefix = 'Template:' . ( $template ?? $this->parameters['template'] ?? $this->parameters['schema'] );
 
 		if ( is_array( $data ) || is_object( $data ) ) {
 			$children = $this->renderNode( $data, [], [], $templatePrefix );
@@ -56,7 +56,6 @@ class TemplateRender extends BaseRender {
 		}
 
 		$params = $this->createParams( null, '', $data, $children, [], '', $templatePrefix );
-
 		return $this->processTemplate( $templatePrefix, $params );
 	}
 
@@ -86,10 +85,14 @@ class TemplateRender extends BaseRender {
 		];
 
 		$isLeaf = !is_array( $value ) && !is_object( $value );
-		if ( $isLeaf && is_array( $node ) ) {
+		if ( $isLeaf ) {
 			$params['value'] = $value;
-			$params['isFirst'] = $key === 0;
-			$params['isLast'] = $key === count( (array)$node ) - 1;
+			$params['data'] = $value;
+
+			if ( is_array( $node ) ) {
+				$params['isFirst'] = $key === 0;
+				$params['isLast'] = $key === count( (array)$node ) - 1;
+			}
 		}
 
 		$dataArray = is_array( $value ) ? $value : (array)$value;

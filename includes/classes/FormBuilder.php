@@ -71,8 +71,6 @@ class FormBuilder {
 	}
 
 	/**
-	 * Main build method
-	 *
 	 * @return string
 	 */
 	public function build() {
@@ -86,6 +84,15 @@ class FormBuilder {
 		}
 
 		return $result->value;
+	}
+
+	/**
+	 * @return array
+	 */
+	public function buildJson() {
+		$this->loadExistingData();
+		$this->processSchema();
+		return $this->prepareFormData();
 	}
 
 	/**

@@ -28,6 +28,7 @@ function JsonFormsPageForm( el, data ) {
 	this.formDescriptor = data.formDescriptor;
 	this.isPopup = this.formDescriptor.view === 'popup';
 	this.editor = null;
+	this.popup = null;
 	this.debug = this.formDescriptor.editor_options.debug;
 
 	this.hasData = JsonForms.Utilities.getNestedProp(
@@ -270,11 +271,60 @@ JsonFormsPageForm.prototype.createDefaultEditor = async function ( config = {} )
 		return editor;
 	}
 
-	return await this.createPopup( config );
+	this.createPopupButton();
 };
 
-JsonFormsPageForm.prototype.createPopup = async function ( config ) {
-	let _resolveEditorReady = null;
+JsonFormsPageForm.prototype.createPopupButton = function () {
+	const getlabel = () => {
+		const label = JsonForms.Utilities.getNestedProp( [ 'popup_button_config', 'label' ], this.formDescriptor );
+		if ( label !== undefined && label !== null ) {
+			return label;
+		}
+
+		if ( this.formDescriptor.title !== undefined && this.formDescriptor.title !== null ) {
+			return this.formDescriptor.title;
+		}
+
+		return this.formDescriptor.name;
+	};
+
+	const getIcon = () => {
+		const icon = JsonForms.Utilities.getNestedProp( [ 'popup_button_config', 'icon' ], this.formDescriptor );
+
+		if ( icon !== undefined && icon !== null ) {
+			return icon;
+		}
+
+		return this.formDescriptor.action === 'create' ? 'add' : 'edit';
+	};
+
+	const button = new OO.ui.ButtonWidget( {
+		flags: [],
+		classes: [],
+		...this.formDescriptor.popup_button_config,
+		icon: getIcon(),
+		label: getlabel()
+	} );
+
+	button.on( 'click', async () => {
+		const _resolveEditorReady = ( editor ) => {
+			this.editor = editor;
+		};
+		this.popup = await this.buildPopup( {}, _resolveEditorReady );
+		this.popup.open();
+	} );
+
+	$( this.el ).empty().append( button.$element );
+};
+
+JsonFormsPageForm.prototype.buildPopup = async function ( config, resolve ) {
+	config = {
+		...config,
+		schema: this.schema,
+		schemaName: this.schemaName,
+		startval: this.startval,
+		...( this.data.formDescriptor || {} ).editor_options
+	};
 
 	const prepareEditor = async () => {
 		// use a separate JsonForms instance
@@ -351,10 +401,9 @@ JsonFormsPageForm.prototype.createPopup = async function ( config ) {
 			} );
 
 			dialog.content = dialog.layout = layout;
-
 			dialog.$body.append( layout.$element );
 
-			_resolveEditorReady( editor );
+			resolve( editor );
 		},
 		setupProcess: ( dialog ) => {
 			const getMode = () => {
@@ -477,56 +526,14 @@ JsonFormsPageForm.prototype.createPopup = async function ( config ) {
 		}
 	};
 
-	const getlabel = () => {
-		const label = JsonForms.Utilities.getNestedProp( [ 'popup_button_config', 'label' ], this.formDescriptor );
-		if ( label !== undefined && label !== null ) {
-			return label;
-		}
-
-		if ( this.formDescriptor.title !== undefined && this.formDescriptor.title !== null ) {
-			return this.formDescriptor.title;
-		}
-
-		return this.formDescriptor.name;
-	};
-
-	const getIcon = () => {
-		const icon = JsonForms.Utilities.getNestedProp( [ 'popup_button_config', 'icon' ], this.formDescriptor );
-
-		if ( icon !== undefined && icon !== null ) {
-			return icon;
-		}
-
-		return this.formDescriptor.action === 'create' ? 'add' : 'edit';
-	};
-
-	const button = new OO.ui.ButtonWidget( {
-		flags: [],
-		classes: [],
-		...this.formDescriptor.popup_button_config,
-		icon: getIcon(),
-		label: getlabel()
-	} );
-
-	button.on( 'click', () => {
-		this.popup = new JsonForms.Dialog(
-			{
-				size: this.formDescriptor.popup_size,
-				title: this.formDescriptor.title || this.formDescriptor.name
-			},
-			callbacks,
-			this
-		);
-		this.popup.open();
-	} );
-
-	$( this.el ).empty().append( button.$element );
-
-	return new Promise( ( resolve ) => {
-		_resolveEditorReady = ( value ) => {
-			resolve( value );
-		};
-	} );
+	return new JsonForms.Dialog(
+		{
+			size: this.formDescriptor.popup_size,
+			title: this.formDescriptor.title || this.formDescriptor.name
+		},
+		callbacks,
+		this
+	);
 };
 
 // inline form only
@@ -878,15 +885,18 @@ resolve()
 	} );
 };
 
+window.JsonFormsPageForm = JsonFormsPageForm;
+
 ( function ( $ ) {
-	$( () => {
-		$( '.jsonforms-form-wrapper' ).each( async function ( index, el ) {
-			this.el = el;
+	$( async () => {
+		const wrappers = $( '.jsonforms-form-wrapper' ).toArray();
+		for ( const el of wrappers ) {
 			const data = $( el ).data().formData;
+			// const data = structuredClone( rawData );
 			const jsonFormsPageForm = new JsonFormsPageForm( el, data );
 			await jsonFormsPageForm.initialize();
-			const editor = await jsonFormsPageForm.createDefaultEditor();
-		} );
+			await jsonFormsPageForm.createDefaultEditor();
+		}
 	} );
 	// eslint-disable-next-line no-undef
 }( jQuery ) );

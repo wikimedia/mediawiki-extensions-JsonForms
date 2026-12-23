@@ -160,6 +160,7 @@ class SpecialJsonFormsManage extends SpecialPage {
 			throw new MWException( 'Cannot load core schema' );
 		}
 
+		$formDescriptor->name = 'Default';
 		$formDescriptor->slot = SlotRecord::MAIN;
 		$formDescriptor->edit_categories = false;
 		$formDescriptor->return = 'url';

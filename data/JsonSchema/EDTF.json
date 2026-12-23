@@ -3,6 +3,7 @@
 	"$id": "https://wikisphere.org/wiki/JsonSchema:EDTF",
 	"title": "EDTF",
 	"x-layout": "paged",
+	"x-lazy-load": true,
 	"description": "Extended Date/Time Format (EDTF), ISO 8601-2 Level 0–2 normalized AST. This schema represents a normalized abstract syntax tree rather than the original EDTF textual syntax. EDTF group qualifications and other syntactic constructs may be expanded into component-level AST properties.",
 	"oneOf": [
 		{

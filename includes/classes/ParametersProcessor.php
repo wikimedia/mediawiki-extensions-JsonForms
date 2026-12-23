@@ -30,8 +30,9 @@ namespace MediaWiki\Extension\JsonForms;
 class ParametersProcessor {
 	protected array $defaultParameters = [];
 	protected array $named = [];
+	protected array $optionsSchema = [];
 	protected array $unnamed = [];
-	protected array $optionsSchema;
+	protected array $originalNamed = [];
 
 	/**
 	 * @param array $argv
@@ -117,15 +118,104 @@ class ParametersProcessor {
 
 			} else {
 				// set value
-				$result[$key]['user_value'] = self::castValueByType(
-					$result[$key]['type'] ?? 'string',
-					$value,
-					$result[$key]['default'] ?? null
-				);
+				if ( !is_array( $result[$key]['type'] ) ) {
+					$result[$key]['user_value'] = $this->castValueByType(
+						$result[$key]['type'] ?? 'string',
+						$value,
+						$result[$key]['default'] ?? null
+					);
+
+				} else {
+					$result[$key]['user_value'] = $this->handleMultipleTypes(
+						$result[$key]['type'],
+						$value,
+						$result[$key]['default'] ?? null
+					);
+				}
 			}
 		}
 
 		return $result;
+	}
+
+	/**
+	 * handles multiple types (anyOf/oneOf schemas)
+	 *
+	 * @param string|array $type
+	 * @param mixed $value
+	 * @param mixed $default
+	 * @return mixed
+	 */
+	private function handleMultipleTypes( $type, $value, $default ) {
+		// Normalize to array
+		$types = is_array( $type ) ? $type : [ $type ];
+
+		// `null` is allowed when 'null' is in the type(s) and the value is null
+		if ( $value === null && in_array( 'null', $types, true ) ) {
+			return null;
+		}
+
+		// Remove 'null'
+		$nonNullTypes = array_values( array_filter( $types, static fn ( $t ) => $t !== 'null' ) );
+
+		// Probe order: specific types first, 'string' last
+		usort( $nonNullTypes, static function ( $a, $b ) {
+			return ( $a === 'string' ? 1 : 0 ) <=> ( $b === 'string' ? 1 : 0 );
+		} );
+
+		// Default candidate: first non-null type, else first type, else 'string'
+		$resolvedType = $nonNullTypes[0] ?? $types[0] ?? 'string';
+
+		// For string values, pick the first candidate that parses
+		if ( is_string( $value ) ) {
+			foreach ( $nonNullTypes as $candidate ) {
+				if ( self::probeType( $candidate, $value ) !== null ) {
+					$resolvedType = $candidate;
+					break;
+				}
+			}
+		}
+
+		return self::castValueByType(
+			$resolvedType,
+			$value,
+			$default
+		);
+	}
+
+	/**
+	 * @param string $type
+	 * @param mixed $value
+	 * @return mixed Parsed value, or null on failure
+	 */
+	private static function probeType( $type, $value ) {
+		if ( !is_string( $value ) ) {
+			return null;
+		}
+
+		$trimmed = trim( $value );
+		switch ( $type ) {
+			case 'boolean':
+				return filter_var( $trimmed, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+
+			case 'integer':
+				return filter_var( $trimmed, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
+
+			case 'number':
+				return filter_var( $trimmed, FILTER_VALIDATE_FLOAT, FILTER_NULL_ON_FAILURE );
+
+			case 'array':
+				$decoded = json_decode( $trimmed, true );
+				return is_array( $decoded ) ? $decoded : null;
+
+			case 'object':
+				$decoded = json_decode( $trimmed );
+				return is_object( $decoded ) ? $decoded : null;
+
+			case 'string':
+				return $value;
+		}
+		return null;
 	}
 
 	/**
@@ -216,6 +306,7 @@ class ParametersProcessor {
 			}
 		}
 
+		$this->originalNamed = $named;
 		$this->named = self::flatToNested( $named, '.' );
 		$this->unnamed = $unnamed;
 	}
@@ -332,6 +423,10 @@ class ParametersProcessor {
 
 	public function getValues(): array {
 		return $this->unnamed;
+	}
+
+	public function getOriginalNamed(): array {
+		return $this->originalNamed;
 	}
 
 	public function getQuery(): array {

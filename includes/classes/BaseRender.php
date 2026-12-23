@@ -352,28 +352,6 @@ class BaseRender {
 		$ns = $title->getNamespace();
 		$user = $outputPage->getUser();
 
-		// Handle JSON Schema namespace
-		if ( $ns === NS_JSONSCHEMA && $user->isAllowed( 'jsonforms-canmanageschemas' ) ) {
-			self::renderNamespaceMessage(
-				$outputPage,
-				'Schemas',
-				'jsonforms-jsonschema-namespace-schema-message',
-				$title
-			);
-			return;
-		}
-
-		// Handle JSON Form namespace
-		if ( $ns === NS_JSONFORM && $user->isAllowed( 'jsonforms-canmanageforms' ) ) {
-			self::renderNamespaceMessage(
-				$outputPage,
-				'Forms',
-				'jsonforms-jsonschema-namespace-form-message',
-				$title
-			);
-			return;
-		}
-
 		// Check if namespace is configured for JSON Forms editing
 		$configuredNamespaces = \JsonForms::getConfigValue( 'JsonFormsEditSchemaNamespaces' );
 		if ( !in_array( $ns, $configuredNamespaces ) ) {
@@ -433,57 +411,9 @@ class BaseRender {
 			return;
 		}
 
-		// display OOUI icons
-		$outputPage->addModuleStyles( [
-			'oojs-ui.styles.icons-alerts',
-			'oojs-ui.styles.icons-interactions',
-			'oojs-ui.styles.icons-editing-core',
-			'oojs-ui.styles.icons-editing-advanced',
-			'oojs-ui.styles.icons-editing-functions',
-			'oojs-ui.styles.icons-layout',
-			'oojs-ui.styles.icons-movement',
-			'oojs-ui.styles.icons-moderation',
-			'oojs-ui.styles.icons-accessibility',
-		] );
-
 		// Add modules and append content
 		$outputPage->addModules( 'ext.JsonForms.infobox' );
 		self::appendInfoboxToPage( $outputPage, $renderedContent, $position );
-	}
-
-	/**
-	 * Render namespace message for JSON Schema/Form namespaces
-	 *
-	 * @param OutputPage $outputPage
-	 * @param string $pageType "Schemas" or "Forms"
-	 * @param string $messageKey
-	 * @param Title $title
-	 * @return void
-	 */
-	private static function renderNamespaceMessage(
-		OutputPage $outputPage,
-		string $pageType,
-		string $messageKey,
-		$title
-	): void {
-		$outputPage->enableOOUI();
-		$outputPage->addModules( 'ext.JsonForms.infobox' );
-
-		$specialPageTitle = \SpecialPage::getTitleFor( 'JsonFormsManage', $pageType );
-		$url = $specialPageTitle->getLinkURL( [
-			'action' => 'edit',
-			'pageid' => $title->getID()
-		] );
-
-		$html = new \OOUI\MessageWidget( [
-			'type' => 'info',
-			'icon' => 'edit',
-			'label' => new \OOUI\HtmlSnippet(
-				wfMessage( $messageKey, $url )->text()
-			),
-		] );
-
-		$outputPage->prependHTML( (string)$html );
 	}
 
 	/**

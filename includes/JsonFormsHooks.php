@@ -335,9 +335,38 @@ class JsonFormsHooks {
 		$articleUrl = $title->getLocalURL();
 		$requestUrl = $skin->getRequest()->getRequestURL();
 
-		if ( \JsonForms::isKnownArticle( $outputPage->getTitle() ) &&
+		if (
+			\JsonForms::isKnownArticle( $outputPage->getTitle() ) &&
 			$articleUrl === $requestUrl
 		) {
+			$title = $outputPage->getTitle();
+			$ns = $title->getNamespace();
+			$user = $outputPage->getUser();
+
+			// JsonSchema namespace
+			if ( $ns === NS_JSONSCHEMA && $user->isAllowed( 'jsonforms-canmanageschemas' ) ) {
+				$specialTitle = \SpecialPage::getTitleFor( 'JsonFormsManage', 'Schemas' );
+				\JsonForms::renderNamespaceMessage(
+					$outputPage,
+					$specialTitle,
+					$title,
+					'jsonforms-jsonschema-namespace-schema-message',
+				);
+				return;
+			}
+
+			// JsonForm namespace
+			if ( $ns === NS_JSONFORM && $user->isAllowed( 'jsonforms-canmanageforms' ) ) {
+				$specialTitle = \SpecialPage::getTitleFor( 'JsonFormsManage', 'Forms' );
+				\JsonForms::renderNamespaceMessage(
+					$outputPage,
+					$specialTitle,
+					$title,
+					'jsonforms-jsonschema-namespace-form-message',
+				);
+				return;
+			}
+
 			\JsonForms::printInfobox( $outputPage );
 		}
 	}

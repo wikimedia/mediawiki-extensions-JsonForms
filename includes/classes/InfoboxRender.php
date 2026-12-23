@@ -440,36 +440,33 @@ class InfoboxRender extends BaseRender {
 	 * @param array &$schemaInfo
 	 * @return string
 	 */
-	private function formatValue( $value, &$schemaInfo ) {
+	public function formatValue( $value, &$schemaInfo ) {
 		$format = $this->getComputedFormat( $schemaInfo );
 
-		// file
-		if ( $format === 'file' && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderFileThumbnail( $value, $schemaInfo );
-		}
+		if ( is_string( $value ) && $value !== '' ) {
+			switch ( $format ) {
+				case 'file':
+					return $this->renderFileThumbnail( $value, $schemaInfo );
 
-		// user
-		if ( $format === 'user' && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderUserLink( $value );
-		}
+				case 'user':
+					return $this->renderUserLink( $value );
 
-		// category
-		if ( $format === 'category' && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderCategoryLink( $value );
-		}
+				case 'category':
+					return $this->renderCategoryLink( $value );
 
-		// pagename
-		if ( $format === 'pagename' && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderPageLink( $value );
-		}
+				case 'pagename':
+					return $this->renderPageLink( $value );
 
-		// tree
-		if ( $format === 'tree' && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderTreeFormat( $value, $schemaInfo );
-		}
+				case 'tree':
+					return $this->renderTreeFormat( $value, $schemaInfo );
 
-		if ( ( $format === 'url' || $format === 'uri' ) && is_string( $value ) && !empty( $value ) ) {
-			return $this->renderLink( $value );
+				case 'email':
+					return $this->renderEmail( $value );
+
+				case 'url':
+				case 'uri':
+					return $this->renderLink( $value );
+			}
 		}
 
 		// Default formatting by type
@@ -490,6 +487,7 @@ class InfoboxRender extends BaseRender {
 					'</span>';
 
 			case 'string':
+				$value = (string)$value;
 				if ( $this->isHtml( $value ) ) {
 					$value = $this->truncateTextUtf8( $value, 260 );
 					return '<div class="value-html">' . $value . '</div>';
@@ -651,10 +649,11 @@ class InfoboxRender extends BaseRender {
 	 */
 	private function renderLink( string $url ): string {
 		$link = new \OOUI\ButtonWidget( [
-			'label' => $url,
+			'label' => $this->truncateTextUtf8( $url, 50 ),
 			'href' => $url,
 			'target' => '_blank',
 			'framed' => false,
+			'icon' => 'linkExternal',
 			'flags' => [ 'progressive' ],
 			'classes' => [ 'infobox-page-link' ]
 		] );
@@ -662,6 +661,23 @@ class InfoboxRender extends BaseRender {
 		return (string)new \OOUI\FieldLayout( $link, [
 			'align' => 'inline',
 			'classes' => [ 'value-link' ]
+		] );
+	}
+
+	/**
+	 * Render a page link using OOUI
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	private function renderEmail( $value ): string {
+		return new \OOUI\ButtonWidget( [
+			'label' => $value,
+			'target' => '_blank',
+			'framed' => false,
+			'icon' => 'copy',
+			'flags' => [ 'progressive' ],
+			'classes' => [ 'json-forms-copy-to-clipboard' ]
 		] );
 	}
 

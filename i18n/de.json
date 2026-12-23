@@ -209,6 +209,8 @@
 	"jsonforms-editor-remove-item": "Element entfernen?",
 	"jsonforms-editor-max-length": "Maximale Länge",
 	"jsonforms-editor-new-item": "Neues Element",
+	"jsonforms-editor-overview-next-button": "Weiter",
+	"jsonforms-editor-overview-delete-button": "Löschen",
 	"jsonforms-editor-remove-current": "Aktuelles entfernen",
 	"jsonforms-editor-toggle-bookmarks": "Lesezeichen umschalten",
 	"jsonforms-editor-previous": "Zurück",
@@ -274,10 +276,10 @@
 	"jsonforms-formschema-createpageform-preload-wikitext-desc": "Wikitext in den Zielartikel vorladen. (Führt Ersetzungen mit einem Ausdruck wie <parent.child> durch.)",
 	"jsonforms-formschema-createpageform-return": "Zurückgeben",
 	"jsonforms-formschema-createpageform-return-target": "Ziel",
+	"jsonforms-formschema-createpageform-return-origin": "Ursprung",
 	"jsonforms-formschema-createpageform-return-none": "keine",
 	"jsonforms-formschema-createpageform-return-article": "Artikel",
 	"jsonforms-formschema-createpageform-return-url-enum": "URL",
-
 	"jsonforms-formschema-createpageform-editor-options": "Editor-Optionen",
 
 	"jsonforms-formschema-createpageform-return-desc": "Seite, zu der nach Abschluss weitergeleitet wird",
@@ -348,6 +350,7 @@
 	"jsonforms-instance-delete-article": "Den Artikel des Schemas löschen, ok ?",
 	"jsonforms-instance-schema-required": "Schema ist erforderlich",
 	"jsonforms-instance-delete-data": "Formulardaten löschen, ok ?",
+	"jsonforms-infobox-copied-to-clipboard": "In die Zwischenablage kopiert",
 
 	"jsonforms-editor-error-value-must-be-a-valid": "Wert muss ein gültiger $1 sein",
 	"jsonforms-editor-error-notset": "Eigenschaft muss festgelegt sein",

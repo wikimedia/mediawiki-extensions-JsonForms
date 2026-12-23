@@ -4,6 +4,9 @@
 	"type": "object",
 	"title": "Person",
 	"x-layout": "paged",
+	"x-layout-config": {
+		"toggle": true
+	},
 	"definitions": {
 		"person": {
 			"type": "object",

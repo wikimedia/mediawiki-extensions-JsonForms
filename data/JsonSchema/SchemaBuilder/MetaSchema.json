@@ -4,6 +4,7 @@
 	"$comment": "Meta-schema for defining editable JSON schemas with UI layout controls, custom input widgets, and conditional display logic. Extends standard JSON Schema with MediaWiki-specific widget configurations and layout options.",
 	"description": "Switch the primary button below to interactively change property type",
 	"x-layout": "paged",
+	"x-lazy-load": true,
 	"x-schema-info": true,
 	"x-layout-config": {
 		"toggle": true,
@@ -97,13 +98,17 @@
 		"uiSchemaItem": {
 			"description": "Defines a UI schema configuration for adding dynamic properties to objects.",
 			"type": "object",
-			"required": ["label", "schema", "name"],
+			"required": ["label", "schema"],
 			"properties": {
 				"label": {
 					"type": "string",
 					"description": "Display label for the property",
 					"minLength": 1,
 					"examples": ["field", "subitem"]
+				},
+				"x-value-converter": {
+					"type": "string",
+					"description": "A converter should be defined in JsonForms.ValueConverters and return the property 'name' in a 'x-data' object. If not defined the first string property of the UI schema will be used as property name."
 				},
 				"schema": {
 					"oneOf": [
@@ -254,10 +259,6 @@
 				"deprecated": {
 					"type": "boolean",
 					"description": "Field is deprecated - show warning to users"
-				},
-				"enum": {
-					"description": "The value must be one of these specified values",
-					"type": "array"
 				},
 				"examples": {
 					"type": "array",
@@ -411,34 +412,24 @@
 		"multiple": {
 			"description": "Schema for logical combinations (oneOf, anyOf, allOf, not, if/then/else).",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
-				},
-				{
-					"type": "object",
-					"properties": {
-						"type": {
-							"type": "array",
-							"items": {
-								"type": "string",
-								"enum": [
-									"string",
-									"integer",
-									"boolean",
-									"number",
-									"object",
-									"array"
-								],
-								"x-input-config": {
-									"allowArbitrary": false
-								}
-							}
+			"properties": {
+				"type": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"string",
+							"integer",
+							"boolean",
+							"number",
+							"object",
+							"array"
+						],
+						"x-input-config": {
+							"allowArbitrary": false
 						}
 					}
-				}
-			],
-			"properties": {
+				},
 				"properties": {
 					"title": "Properties",
 					"type": "object",
@@ -534,168 +525,161 @@
 		"string": {
 			"description": "JSON Schema string type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["string"],
+					"const": "string",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["string"],
-							"const": "string",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "string",
-							"description": "Default string value when not provided"
-						},
-						"optionsFrom": {
-							"type": "string",
-							"title": "options from",
-							"enum": ["inline", "enum template", "enum provider"],
-							"x-dependency": {
-								"or": [
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.DropdownInputWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.RadioSelectInputWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.ButtonSelectWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.ComboBoxInputWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.TagMultiselectWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.MenuTagMultiselectWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "OO.ui.CheckboxMultiselectInputWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "ButtonMultiselectWidget"
-									},
-									{
-										"path": "x-input",
-										"op": "==",
-										"value": "LookupMultiselect"
-									}
-								]
-							}
-						},
-						"enum": {
-							"type": "array",
-							"items": {
-								"type": "string",
-								"x-input": "OO.ui.TagMultiselectWidget",
-								"x-input-config": {
-									"inputPosition": "outline"
-								}
+				"default": {
+					"type": "string",
+					"description": "Default string value when not provided"
+				},
+				"optionsFrom": {
+					"type": "string",
+					"title": "options from",
+					"enum": ["inline", "enum template", "enum provider"],
+					"x-dependency": {
+						"or": [
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.DropdownInputWidget"
 							},
-							"description": "String must be one of the specified values",
-							"x-dependency": {
-								"optionsFrom": "inline"
-							}
-						},
-						"x-enum-titles": {
-							"type": "array",
-							"description": "Display labels for enum values. Must be the same length as enum array.",
-							"items": {
-								"type": "string",
-								"x-input": "OO.ui.TagMultiselectWidget"
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.RadioSelectInputWidget"
 							},
-							"x-dependency": {
-								"optionsFrom": "inline"
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.ButtonSelectWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.ComboBoxInputWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.TagMultiselectWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.MenuTagMultiselectWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "OO.ui.CheckboxMultiselectInputWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "ButtonMultiselectWidget"
+							},
+							{
+								"path": "x-input",
+								"op": "==",
+								"value": "LookupMultiselect"
 							}
-						},
-						"x-enum-titles-format": {
-							"type": "string",
-							"description": "description format",
-							"enum": ["text", "html", "wikitext"],
-							"x-dependency": {
-								"optionsFrom": "inline"
-							}
-						},
-						"x-enum-template": {
-							"$ref": "JsonSchema:SchemaBuilder/EnumTemplate",
-							"description": "Dynamic source for enum using templates",
-							"x-dependency": {
-								"optionsFrom": "enum template"
-							}
-						},
-						"x-enum-provider": {
-							"type": "string",
-							"description": "Name of the enum provider to be used in selects. When not a built-in function, must be declared in [[MediaWiki:JsonFormsOptions]] and provide at least a \"source\" method",
-							"x-description-format": "wikitext",
-							"x-input": "OO.ui.ComboBoxInputWidget",
-							"enum": [
-								"wikiList",
-								"uGroups",
-								"slotRoles",
-								"jsonSlots",
-								"contentModels",
-								"jsonSchemas"
-							],
-							"x-dependency": {
-								"optionsFrom": "enum provider"
-							}
-						},
-						"x-enum-provider-config": {
-							"type": "object",
-							"x-watch": "x-enum-provider",
-							"links": [
-								{
-									"rel": "describedBy",
-									"href": "JsonSchema:SchemaBuilder/EnumAutocompleteConfig/{{x-enum-provider}}"
-								}
-							],
-							"x-dependency": {
-								"optionsFrom": "enum provider"
-							}
-						},
-						"maxLength": {
-							"minimum": 0,
-							"type": "integer",
-							"description": "Maximum string length allowed"
-						},
-						"minLength": {
-							"minimum": 0,
-							"type": "integer",
-							"description": "Minimum string length required"
-						},
-						"pattern": {
-							"format": "regex",
-							"type": "string",
-							"description": "Regular expression pattern that the string must match"
-						},
-						"x-template": {
-							"type": "string",
-							"description": "Template string for generating dynamic values (e.g., '{{field1}}-{{field2}}')"
-						}
+						]
 					}
+				},
+				"enum": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"x-input": "OO.ui.TagMultiselectWidget",
+						"x-input-config": {
+							"inputPosition": "outline"
+						}
+					},
+					"description": "String must be one of the specified values",
+					"x-dependency": {
+						"optionsFrom": "inline"
+					}
+				},
+				"x-enum-titles": {
+					"type": "array",
+					"description": "Display labels for enum values. Must be the same length as enum array.",
+					"items": {
+						"type": "string",
+						"x-input": "OO.ui.TagMultiselectWidget"
+					},
+					"x-dependency": {
+						"optionsFrom": "inline"
+					}
+				},
+				"x-enum-titles-format": {
+					"type": "string",
+					"description": "description format",
+					"enum": ["text", "html", "wikitext"],
+					"x-dependency": {
+						"optionsFrom": "inline"
+					}
+				},
+				"x-enum-template": {
+					"$ref": "JsonSchema:SchemaBuilder/EnumTemplate",
+					"description": "Dynamic source for enum using templates",
+					"x-dependency": {
+						"optionsFrom": "enum template"
+					}
+				},
+				"x-enum-provider": {
+					"type": "string",
+					"description": "Name of the enum provider to be used in selects. When not a built-in function, must be declared in [[MediaWiki:JsonFormsOptions]] and provide at least a \"source\" method",
+					"x-description-format": "wikitext",
+					"x-input": "OO.ui.ComboBoxInputWidget",
+					"enum": [
+						"wikiList",
+						"uGroups",
+						"slotRoles",
+						"jsonSlots",
+						"contentModels",
+						"jsonSchemas"
+					],
+					"x-dependency": {
+						"optionsFrom": "enum provider"
+					}
+				},
+				"x-enum-provider-config": {
+					"type": "object",
+					"x-watch": "x-enum-provider",
+					"links": [
+						{
+							"rel": "describedBy",
+							"href": "JsonSchema:SchemaBuilder/EnumAutocompleteConfig/{{x-enum-provider}}"
+						}
+					],
+					"x-dependency": {
+						"optionsFrom": "enum provider"
+					}
+				},
+				"maxLength": {
+					"minimum": 0,
+					"type": "integer",
+					"description": "Maximum string length allowed"
+				},
+				"minLength": {
+					"minimum": 0,
+					"type": "integer",
+					"description": "Minimum string length required"
+				},
+				"pattern": {
+					"format": "regex",
+					"type": "string",
+					"description": "Regular expression pattern that the string must match"
+				},
+				"x-template": {
+					"type": "string",
+					"description": "Template string for generating dynamic values (e.g., '{{field1}}-{{field2}}')"
 				}
-			]
+			}
 		},
 		"stringOptions": {
 			"description": "UI configuration options specific to string-type fields",
@@ -1050,57 +1034,50 @@
 		"number": {
 			"description": "JSON Schema number type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["number"],
+					"const": "number",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["number"],
-							"const": "number",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "number",
-							"description": "Default number value when not provided"
-						},
-						"enum": {
-							"type": "array",
-							"items": {
-								"type": "number",
-								"x-input": "OO.ui.TagMultiselectWidget",
-								"x-input-config": {
-									"inputPosition": "outline",
-									"x-type": "number"
-								}
-							},
-							"description": "Number must be one of the specified values"
-						},
-						"exclusiveMaximum": {
-							"type": "number",
-							"description": "Number must be strictly less than this value"
-						},
-						"exclusiveMinimum": {
-							"type": "number",
-							"description": "Number must be strictly greater than this value"
-						},
-						"maximum": {
-							"type": "number",
-							"description": "Number must be less than or equal to this value"
-						},
-						"minimum": {
-							"type": "number",
-							"description": "Number must be greater than or equal to this value"
-						},
-						"multipleOf": {
-							"type": "number",
-							"description": "Number must be a multiple of this number"
+				"default": {
+					"type": "number",
+					"description": "Default number value when not provided"
+				},
+				"enum": {
+					"type": "array",
+					"items": {
+						"type": "number",
+						"x-input": "OO.ui.TagMultiselectWidget",
+						"x-input-config": {
+							"inputPosition": "outline",
+							"x-type": "number"
 						}
-					}
+					},
+					"description": "Number must be one of the specified values"
+				},
+				"exclusiveMaximum": {
+					"type": "number",
+					"description": "Number must be strictly less than this value"
+				},
+				"exclusiveMinimum": {
+					"type": "number",
+					"description": "Number must be strictly greater than this value"
+				},
+				"maximum": {
+					"type": "number",
+					"description": "Number must be less than or equal to this value"
+				},
+				"minimum": {
+					"type": "number",
+					"description": "Number must be greater than or equal to this value"
+				},
+				"multipleOf": {
+					"type": "number",
+					"description": "Number must be a multiple of this number"
 				}
-			]
+			}
 		},
 		"numberOptions": {
 			"description": "UI configuration options specific to number-type fields",
@@ -1215,57 +1192,50 @@
 		"integer": {
 			"description": "JSON Schema integer type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["integer"],
+					"const": "integer",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["integer"],
-							"const": "integer",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "integer",
-							"description": "Default integer value when not provided"
-						},
-						"enum": {
-							"type": "array",
-							"items": {
-								"type": "integer",
-								"x-input": "OO.ui.TagMultiselectWidget",
-								"x-input-config": {
-									"inputPosition": "outline",
-									"x-type": "integer"
-								}
-							},
-							"description": "Integer must be one of the specified values"
-						},
-						"exclusiveMaximum": {
-							"type": "number",
-							"description": "Integer must be strictly less than this value"
-						},
-						"exclusiveMinimum": {
-							"type": "number",
-							"description": "Integer must be strictly greater than this value"
-						},
-						"maximum": {
-							"type": "number",
-							"description": "Integer must be less than or equal to this value"
-						},
-						"minimum": {
-							"type": "number",
-							"description": "Integer must be greater than or equal to this value"
-						},
-						"multipleOf": {
-							"type": "number",
-							"description": "Integer must be a multiple of this number"
+				"default": {
+					"type": "integer",
+					"description": "Default integer value when not provided"
+				},
+				"enum": {
+					"type": "array",
+					"items": {
+						"type": "integer",
+						"x-input": "OO.ui.TagMultiselectWidget",
+						"x-input-config": {
+							"inputPosition": "outline",
+							"x-type": "integer"
 						}
-					}
+					},
+					"description": "Integer must be one of the specified values"
+				},
+				"exclusiveMaximum": {
+					"type": "number",
+					"description": "Integer must be strictly less than this value"
+				},
+				"exclusiveMinimum": {
+					"type": "number",
+					"description": "Integer must be strictly greater than this value"
+				},
+				"maximum": {
+					"type": "number",
+					"description": "Integer must be less than or equal to this value"
+				},
+				"minimum": {
+					"type": "number",
+					"description": "Integer must be greater than or equal to this value"
+				},
+				"multipleOf": {
+					"type": "number",
+					"description": "Integer must be a multiple of this number"
 				}
-			]
+			}
 		},
 		"integerOptions": {
 			"description": "UI configuration options specific to integer-type fields",
@@ -1378,32 +1348,25 @@
 		"boolean": {
 			"description": "JSON Schema boolean type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["boolean"],
+					"const": "boolean",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["boolean"],
-							"const": "boolean",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "boolean",
-							"description": "Default boolean value when not provided"
-						},
-						"enum": {
-							"type": "array",
-							"items": {
-								"type": "boolean"
-							},
-							"description": "Boolean must be one of the specified values"
-						}
-					}
+				"default": {
+					"type": "boolean",
+					"description": "Default boolean value when not provided"
+				},
+				"enum": {
+					"type": "array",
+					"items": {
+						"type": "boolean"
+					},
+					"description": "Boolean must be one of the specified values"
 				}
-			]
+			}
 		},
 		"booleanOptions": {
 			"description": "UI configuration options specific to boolean-type fields",
@@ -1452,25 +1415,18 @@
 		"null": {
 			"description": "JSON Schema null type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["null"],
+					"const": "null",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["null"],
-							"const": "null",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "null",
-							"description": "Default null value when not provided"
-						}
-					}
+				"default": {
+					"type": "null",
+					"description": "Default null value when not provided"
 				}
-			]
+			}
 		},
 		"nullOptions": {
 			"description": "UI configuration options for null-type fields",
@@ -1542,69 +1498,62 @@
 		"array": {
 			"description": "JSON Schema array type definition",
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+			"properties": {
+				"type": {
+					"enum": ["array"],
+					"const": "array",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["array"],
-							"const": "array",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
-						},
-						"default": {
-							"type": "array",
-							"description": "Default value for the array when not provided"
-						},
-						"additionalItems": {
-							"$ref": "#/definitions/schema",
-							"description": "Schema for additional items beyond those defined in prefixItems"
-						},
-						"contains": {
-							"$ref": "#/definitions/schema",
-							"description": "Schema that at least one item in the array must satisfy"
-						},
-						"maxContains": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Maximum number of items that can satisfy the 'contains' schema"
-						},
-						"maxItems": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Maximum number of items allowed in the array"
-						},
-						"minContains": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Minimum number of items that must satisfy the 'contains' schema"
-						},
-						"minItems": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Minimum number of items required in the array"
-						},
-						"prefixItems": {
-							"type": "array",
-							"items": {
-								"$ref": "#/definitions/schema"
-							},
-							"x-layout": "tabs_",
-							"description": "Positional validation for the beginning of the array"
-						},
-						"unevaluatedItems": {
-							"$ref": "#/definitions/schema",
-							"description": "Schema for items not evaluated by prefixItems or items"
-						},
-						"uniqueItems": {
-							"type": "boolean",
-							"description": "All items in the array must be unique"
-						}
-					}
+				"default": {
+					"type": "array",
+					"description": "Default value for the array when not provided"
+				},
+				"additionalItems": {
+					"$ref": "#/definitions/schema",
+					"description": "Schema for additional items beyond those defined in prefixItems"
+				},
+				"contains": {
+					"$ref": "#/definitions/schema",
+					"description": "Schema that at least one item in the array must satisfy"
+				},
+				"maxContains": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Maximum number of items that can satisfy the 'contains' schema"
+				},
+				"maxItems": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Maximum number of items allowed in the array"
+				},
+				"minContains": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Minimum number of items that must satisfy the 'contains' schema"
+				},
+				"minItems": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Minimum number of items required in the array"
+				},
+				"prefixItems": {
+					"type": "array",
+					"items": {
+						"$ref": "#/definitions/schema"
+					},
+					"x-layout": "tabs_",
+					"description": "Positional validation for the beginning of the array"
+				},
+				"unevaluatedItems": {
+					"$ref": "#/definitions/schema",
+					"description": "Schema for items not evaluated by prefixItems or items"
+				},
+				"uniqueItems": {
+					"type": "boolean",
+					"description": "All items in the array must be unique"
 				}
-			]
+			}
 		},
 		"arrayOptions": {
 			"description": "UI configuration options specific to array-type fields",
@@ -1692,149 +1641,151 @@
 			"description": "JSON Schema object type definition",
 			"x-default-properties": ["properties"],
 			"type": "object",
-			"allOf": [
-				{
-					"$ref": "#/definitions/baseProperties"
+
+			"properties": {
+				"type": {
+					"enum": ["object"],
+					"const": "object",
+					"x-format": "hidden",
+					"description": "JSON Schema primitive type"
 				},
-				{
-					"properties": {
-						"type": {
-							"enum": ["object"],
-							"const": "object",
-							"x-format": "hidden",
-							"description": "JSON Schema primitive type"
+				"default": {
+					"type": "object",
+					"description": "Default object value when not provided"
+				},
+				"additionalProperties": {
+					"description": "Whether properties not defined in 'properties' are allowed. Can be a boolean, or a schema that validates any additional properties.",
+					"oneOf": [
+						{
+							"type": "boolean"
 						},
-						"default": {
-							"type": "object",
-							"description": "Default object value when not provided"
+						{
+							"title": "schema",
+							"$ref": "#/definitions/schema"
+						}
+					]
+				},
+				"x-default-properties": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"x-input": "OO.ui.TagMultiselectWidget"
+					},
+					"description": "List of property names that should be included by default"
+				},
+				"x-ui-schema": {
+					"type": "string",
+					"description": "Name of the UI schema used to override the base schema. (only used by the SchemaBuilder in conjunction with x-value-converter)"
+				},
+				"definitions": {
+					"type": "object",
+					"patternProperties": {
+						".*": {
+							"$ref": "#/definitions/schema"
+						}
+					},
+					"description": "Reusable schema definitions (alias of $defs)"
+				},
+				"$defs": {
+					"type": "object",
+					"patternProperties": {
+						".*": {
+							"$ref": "#/definitions/schema"
+						}
+					},
+					"description": "Reusable schema definitions (alias of definitions)"
+				},
+				"maxProperties": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Maximum number of properties allowed"
+				},
+				"minProperties": {
+					"type": "integer",
+					"minimum": 0,
+					"description": "Minimum number of properties required"
+				},
+				"patternProperties": {
+					"type": "object",
+					"patternProperties": {
+						".*": {
+							"$ref": "#/definitions/schema"
+						}
+					},
+					"description": "Property validation where property names must match regex patterns"
+				},
+				"properties": {
+					"x-toolbar": "button",
+					"title": "Properties",
+					"type": "object",
+					"patternProperties": {
+						".*": {
+							"$ref": "#/definitions/schema"
+						}
+					},
+					"x-additional-properties-ui": [
+						{
+							"label": "New property",
+							"schema": "#/definitions/newProperty",
+							"popup_size": "medium"
+						}
+					],
+					"additionalProperties": true,
+					"description": "User-defined properties with their schemas",
+					"x-additional-properties-ui_": [
+						{
+							"label": "field",
+							"schema": "JsonSchema:SchemaBuilder/Field"
 						},
-						"additionalProperties": {
-							"type": "boolean",
-							"description": "Whether properties not defined in 'properties' are allowed"
+						{
+							"label": "subitem",
+							"schema": "JsonSchema:SchemaBuilder/Subitem"
 						},
-						"x-default-properties": {
-							"type": "array",
-							"items": {
-								"type": "string",
-								"x-input": "OO.ui.TagMultiselectWidget"
-							},
-							"description": "List of property names that should be included by default"
+						{
+							"label": "geolocation",
+							"schema": "JsonSchema:SchemaBuilder/Geolocation"
 						},
-						"x-ui-schema": {
+						{
+							"label": "survey",
+							"schema": "JsonSchema:SchemaBuilder/Survey"
+						}
+					]
+				},
+				"propertyNames": {
+					"$ref": "#/definitions/schema",
+					"description": "Schema for validating property names"
+				},
+				"required": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"x-input": "OO.ui.TagMultiselectWidget"
+					},
+					"x-hidden": true,
+					"uniqueItems": true,
+					"readOnly": true,
+					"description": "List of property names that must be present"
+				},
+				"x-group-properties": {
+					"type": "object",
+					"description": "Add properties representing group names. Only works in conjunction with tabs or booklet layouts.",
+					"additionalProperties": {
+						"title": "Properties",
+						"type": "array",
+						"description": "Add properties for each group",
+						"items": {
 							"type": "string",
-							"description": "Name of the UI schema used to override the base schema. (only used by the SchemaBuilder in conjunction with x-value-converter)"
-						},
-						"definitions": {
-							"type": "object",
-							"patternProperties": {
-								".*": {
-									"$ref": "#/definitions/schema"
-								}
-							},
-							"description": "Reusable schema definitions (alias of $defs)"
-						},
-						"$defs": {
-							"type": "object",
-							"patternProperties": {
-								".*": {
-									"$ref": "#/definitions/schema"
-								}
-							},
-							"description": "Reusable schema definitions (alias of definitions)"
-						},
-						"maxProperties": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Maximum number of properties allowed"
-						},
-						"minProperties": {
-							"type": "integer",
-							"minimum": 0,
-							"description": "Minimum number of properties required"
-						},
-						"patternProperties": {
-							"type": "object",
-							"patternProperties": {
-								".*": {
-									"$ref": "#/definitions/schema"
-								}
-							},
-							"description": "Property validation where property names must match regex patterns"
-						},
-						"properties": {
-							"x-toolbar": "button",
-							"title": "Properties",
-							"type": "object",
-							"patternProperties": {
-								".*": {
-									"$ref": "#/definitions/schema"
-								}
-							},
-							"x-additional-properties-ui": [
-								{
-									"label": "New property",
-									"schema": "#/definitions/newProperty",
-									"popup_size": "medium"
-								}
-							],
-							"additionalProperties": true,
-							"description": "User-defined properties with their schemas",
-							"x-additional-properties-ui_": [
-								{
-									"label": "field",
-									"schema": "JsonSchema:SchemaBuilder/Field"
-								},
-								{
-									"label": "subitem",
-									"schema": "JsonSchema:SchemaBuilder/Subitem"
-								},
-								{
-									"label": "geolocation",
-									"schema": "JsonSchema:SchemaBuilder/Geolocation"
-								},
-								{
-									"label": "survey",
-									"schema": "JsonSchema:SchemaBuilder/Survey"
-								}
-							]
-						},
-						"propertyNames": {
-							"$ref": "#/definitions/schema",
-							"description": "Schema for validating property names"
-						},
-						"required": {
-							"type": "array",
-							"items": {
-								"type": "string",
-								"x-input": "OO.ui.TagMultiselectWidget"
-							},
-							"x-hidden": true,
-							"uniqueItems": true,
-							"readOnly": true,
-							"description": "List of property names that must be present"
-						},
-						"x-group-properties": {
-							"type": "object",
-							"description": "Add properties representing group names. Only works in conjunction with tabs or booklet layouts.",
-							"additionalProperties": {
-								"title": "Properties",
-								"type": "array",
-								"description": "Add properties for each group",
-								"items": {
-									"type": "string",
-									"x-input": "OO.ui.MenuTagMultiselectWidget",
-									"x-enum-provider": "sameLevelProperties"
-								}
-							}
-						},
-						"x-value-converter": {
-							"type": "string",
-							"description": "A value converter defined as [[MediaWiki:JsonFormsOptions]]'s callback to convert forth and back the value",
-							"x-description-format": "wikitext"
+							"x-input": "OO.ui.MenuTagMultiselectWidget",
+							"x-enum-provider": "sameLevelProperties"
 						}
 					}
+				},
+				"x-value-converter": {
+					"type": "string",
+					"description": "A value converter defined as [[MediaWiki:JsonFormsOptions]]'s callback to convert forth and back the value",
+					"x-description-format": "wikitext"
 				}
-			],
+			},
 			"required": []
 		},
 		"objectOptions": {
@@ -2211,105 +2162,138 @@
 			"string": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/string"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/stringOptions"
+					},
+					{
+						"$ref": "#/definitions/string"
 					}
 				]
 			},
 			"number": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/number"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/numberOptions"
+					},
+					{
+						"$ref": "#/definitions/number"
 					}
 				]
 			},
 			"integer": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/integer"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/integerOptions"
+					},
+					{
+						"$ref": "#/definitions/integer"
 					}
 				]
 			},
 			"boolean": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/boolean"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/booleanOptions"
+					},
+					{
+						"$ref": "#/definitions/boolean"
 					}
 				]
 			},
 			"stringMultiselect": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/stringOptionsMultiselect"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/string"
+					},
+					{
+						"$ref": "#/definitions/stringOptionsMultiselect"
 					}
 				]
 			},
 			"numberMultiselect": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/number"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/numberOptionsMultiselect"
+					},
+					{
+						"$ref": "#/definitions/number"
 					}
 				]
 			},
 			"integerMultiselect": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/integer"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/integerOptionsMultiselect"
+					},
+					{
+						"$ref": "#/definitions/integer"
 					}
 				]
 			},
 			"null": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/null"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/nullOptions"
+					},
+					{
+						"$ref": "#/definitions/null"
 					}
 				]
 			},
 			"array": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/array"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/arrayOptions"
+					},
+					{
+						"$ref": "#/definitions/array"
 					}
 				]
 			},
 			"object": {
 				"allOf": [
 					{
-						"$ref": "#/definitions/object"
+						"$ref": "#/definitions/baseProperties"
 					},
 					{
 						"$ref": "#/definitions/objectOptions"
+					},
+					{
+						"$ref": "#/definitions/object"
 					}
 				]
 			},
 			"multiple": {
 				"allOf": [
+					{
+						"$ref": "#/definitions/baseProperties"
+					},
 					{
 						"$ref": "#/definitions/multiple"
 					}

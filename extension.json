@@ -1,7 +1,7 @@
 {
 	"name": "JsonForms",
 	"author": "thomas-topway-it",
-	"version": "1.2.8",
+	"version": "1.2.9",
 	"url": "https://www.mediawiki.org/wiki/Extension:JsonForms",
 	"descriptionmsg": "jsonforms-extension-desc",
 	"license-name": "GPL-2.0-or-later",
@@ -256,6 +256,8 @@
 				"jsonforms-editor-remove-item",
 				"jsonforms-editor-max-length",
 				"jsonforms-editor-new-item",
+				"jsonforms-editor-overview-next-button",
+				"jsonforms-editor-overview-delete-button",
 				"jsonforms-editor-remove-current",
 				"jsonforms-editor-toggle-bookmarks",
 				"jsonforms-editor-previous",
@@ -349,10 +351,33 @@
 		"ext.JsonForms.infobox": {
 			"localBasePath": "resources",
 			"remoteExtPath": "JsonForms/resources",
-			"styles": [ "styleInfobox.css" ],
-			"scripts": [],
-			"dependencies": [ "oojs-ui.styles.icons-editing-core" ],
-			"messages": [],
+			"styles": [
+				"style.css",
+				"styleInfobox.css"
+			],
+			"scripts": [
+				"libs/copyToClipboard.js",
+				"JsonForms.js",
+				"OOUIElements.js",
+				"JsonFormsInfobox.js"
+			],
+			"dependencies": [
+				"oojs-ui-core",
+				"oojs-ui-widgets",
+				"oojs-ui-windows",
+				"oojs-ui.styles.icons-alerts",
+				"oojs-ui.styles.icons-interactions",
+				"oojs-ui.styles.icons-editing-core",
+				"oojs-ui.styles.icons-editing-advanced",
+				"oojs-ui.styles.icons-editing-functions",
+				"oojs-ui.styles.icons-layout",
+				"oojs-ui.styles.icons-movement",
+				"oojs-ui.styles.icons-moderation",
+				"oojs-ui.styles.icons-accessibility"
+			],
+			"messages": [
+				"jsonforms-infobox-copied-to-clipboard"
+			],
 			"position": "top"
 		},
 		"ext.JsonForms.newArticle": {

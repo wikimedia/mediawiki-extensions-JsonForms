@@ -5,6 +5,7 @@
 	"oneOf": [
 		{
 			"title": "Simple Value",
+			"description": "Add a property whose value will be compared to a constant value",
 			"type": "object",
 			"additionalProperties": {
 				"type": [

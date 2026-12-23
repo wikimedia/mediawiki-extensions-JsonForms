@@ -126,7 +126,10 @@
 			"description": "{{int:jsonforms-formschema-createpageform-slot-desc}}",
 			"x-description-format": "wikitext",
 			"default": "jsonforms-data",
-			"x-enum-provider": "jsonSlots"
+			"x-enum-provider": "jsonSlots",
+			"x-dependency": {
+				"action": "create"
+			}
 		},
 		"edit_freetext": {
 			"type": "boolean",
@@ -235,9 +238,10 @@
 			"x-title-format": "wikitext",
 			"description": "{{int:jsonforms-formschema-createpageform-return-desc}}",
 			"x-description-format": "wikitext",
-			"enum": ["target", "none", "article", "url"],
+			"enum": ["target", "origin", "none", "article", "url"],
 			"x-enum-titles": [
 				"{{int:jsonforms-formschema-createpageform-return-target}}",
+				"{{int:jsonforms-formschema-createpageform-return-origin}}",
 				"{{int:jsonforms-formschema-createpageform-return-none}}",
 				"{{int:jsonforms-formschema-createpageform-return-article}}",
 				"{{int:jsonforms-formschema-createpageform-return-url-enum}}"
@@ -320,9 +324,18 @@
 			"x-description-format": "wikitext",
 			"default": true,
 			"x-dependency": {
-				"path": "slot",
-				"op": "!=",
-				"value": "main"
+				"and": [
+					{
+						"path": "action",
+						"op": "!=",
+						"value": "edit"
+					},
+					{
+						"path": "slot",
+						"op": "!=",
+						"value": "main"
+					}
+				]
 			}
 		},
 		"infobox_position": {

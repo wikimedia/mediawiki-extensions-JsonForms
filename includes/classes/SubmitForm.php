@@ -707,7 +707,7 @@ class SubmitForm {
 		}
 
 		// Try to get existing JSON slot
-		$targetSlot = \JsonForms::getFirstJsonSlot( $wikiPage );
+		$targetSlot = \JsonForms::getDataRole( $wikiPage );
 		if ( $targetSlot ) {
 			return $targetSlot;
 		}
@@ -997,6 +997,15 @@ class SubmitForm {
 				$targetUrl = (string)$services->getUrlUtils()->expand( $localUrl, PROTO_FALLBACK );
 				$messageKey = 'jsonforms-jsmodule-return-message-' . ( $isNewPage ? 'create' : 'edit' );
 				$returnMessage = $this->context->msg( $messageKey, $targetTitle->getFullText(), $targetUrl )->text();
+				break;
+
+			case 'origin':
+				$title_ = TitleClass::newFromText( $data->config->currentTitle );
+				if ( $title_ && $title_->isKnown() ) {
+					$wikiPage_ = \JsonForms::getWikiPage( $title_ );
+					$wikiPage_->doPurge();
+					$localUrl = $title_->getLocalURL();
+				}
 				break;
 
 			case 'article':

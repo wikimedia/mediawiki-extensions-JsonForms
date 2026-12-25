@@ -77,19 +77,39 @@ JsonFormsNewArticle.prototype.initialize = async function () {
 	);
 };
 
-JsonForms.prototype.initButtons = function ( jsonEditor ) {
+JsonFormsNewArticle.prototype.createDefaultEditor = async function ( config = {} ) {
+	const editor = JsonFormsNewArticle.super.prototype.createDefaultEditor.call( this );
+
+	editor.on( 'ready', ( editor ) => {
+		this.initButtons( editor );
+	} );
+};
+
+JsonFormsNewArticle.prototype.initButtons = function ( jsonEditor ) {
 	// https://wikisphere.org/wiki/JsonSchema:Core/NewArticleDataOnly
 	const parsedId = this.parseSchemaId( jsonEditor.schema.$id );
 	switch ( parsedId ) {
 		case 'NewArticleDataOnly':
 			{
 				const summaryInput = jsonEditor.getEditor( 'root.footer.summary' );
-				const minorInput = jsonEditor.getEditor( 'root.footer.minor' );
 
-				summaryInput.theme.toggle( summaryInput.container, false );
-				minorInput.theme.toggle( minorInput.container, false );
+				if ( summaryInput ) {
+					summaryInput.theme.toggle( summaryInput.container, false );
+				}
+
+				const minorInput = jsonEditor.getEditor( 'root.footer.minor' );
+				if ( minorInput ) {
+					minorInput.theme.toggle( minorInput.container, false );
+				}
 			}
 			break;
+		default: {
+			const minorInput = jsonEditor.getEditor( 'root.footer.minor' );
+
+			if ( minorInput ) {
+				minorInput.theme.toggle( minorInput.container, false );
+			}
+		}
 	}
 };
 
@@ -102,7 +122,7 @@ JsonFormsNewArticle.prototype.submitForm = function () {
 	let structuredValue;
 
 	// https://wikisphere.org/wiki/JsonSchema:Core/NewArticleDataOnly
-	const parsedId = this.data.schema.$id.split( 'JsonSchema:' )[ 1 ].split( '/' ).pop();
+	const parsedId = this.parseSchemaId( this.data.schema.$id );
 	switch ( parsedId ) {
 		case 'NewArticleCombined':
 			{
@@ -247,8 +267,6 @@ JsonFormsNewArticle.prototype.submitForm = function () {
 		$( '.jsonforms-form-wrapper' ).each( async function ( index, el ) {
 			this.el = el;
 			const data = $( el ).data().formData;
-
-			console.log( 'data', data );
 
 			const jsonFormsNewArticle = new JsonFormsNewArticle( el, data );
 			await jsonFormsNewArticle.initialize();

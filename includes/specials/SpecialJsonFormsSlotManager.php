@@ -33,12 +33,19 @@ use MediaWiki\Revision\SlotRecord;
  * @ingroup SpecialPage
  */
 class SpecialJsonFormsSlotManager extends SpecialPage {
+
 	/**
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = true;
-		parent::__construct( 'JsonFormsSlotManager', '', $listed );
+		parent::__construct( 'JsonFormsSlotManager' );
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return true;
 	}
 
 	/**
@@ -107,7 +114,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 		if ( !isset( $jsonForm->properties->editor->{'x-input-config'} ) ) {
 			$jsonForm->properties->editor->{'x-input-config'} = new stdClass();
 		}
-		$config = $jsonForm->properties->editor->{'x-input-config'};
+		$innerConfig = $jsonForm->properties->editor->{'x-input-config'};
 
 		$startValInnerForm = new stdClass();
 		$editPage = null;
@@ -196,19 +203,20 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 			}
 		}
 
-		$config->schema = json_encode( $innerSchema );
-		$config->schemaName = 'Core/SlotManager';
+		$innerConfig->schema = json_encode( $innerSchema );
+		$innerConfig->schemaName = 'Core/SlotManager';
 
 		// Create formData as stdClass
 		$formData = new stdClass();
 		$formData->schema = $jsonForm;
-		$formData->formDescriptor = (object)[
-			'action' => !$editTitle ? 'create' : 'edit',
-			'editor_options' => (object)[
-				'base_options' => 'MediaWiki:JsonFormsOptions',
-			],
-			'width' => 'auto'
-		];
+		$formData->schemaName = 'core/SimpleFormUI';
+
+		$formDescriptor = \JsonForms::getSourceSchema( 'Default', 'JsonForm' );
+		$formData->formDescriptor = $formDescriptor;
+
+		$formDescriptor->name = 'Default';
+		$formDescriptor->inline_css = 'width: auto;';
+		$formDescriptor->action = ( !$editTitle ? 'create' : 'edit' );
 
 		$formData->metadata = $metadata;
 		$formData->editPage = $editPage;
@@ -240,7 +248,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 	 */
 	private function printError( $out, $msg ) {
 		$out->addHTML(
-			new \OOUI\MessageWidget( [
+			(string)new \OOUI\MessageWidget( [
 				'type' => 'error',
 				'label' => new \OOUI\HtmlSnippet( $this->msg( $msg )->parse() ),
 			] ),

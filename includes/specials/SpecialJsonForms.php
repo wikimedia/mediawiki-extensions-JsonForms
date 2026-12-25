@@ -28,10 +28,14 @@ class SpecialJsonForms extends QueryPage {
 
 	/** @inheritDoc */
 	public function __construct() {
-		$listed = true;
+		parent::__construct( 'JsonForms' );
+	}
 
-		// https://www.mediawiki.org/wiki/Manual:Special_pages
-		parent::__construct( 'JsonForms', '', $listed );
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return true;
 	}
 
 	/** @inheritDoc */
@@ -95,7 +99,7 @@ class SpecialJsonForms extends QueryPage {
 		$formDescriptor = $parametersProcessor->mergeFormDescriptor( $formDescriptor );
 
 		$formDescriptor->view = 'inline';
-		unset( $formDescriptor->inline_css );
+		$formDescriptor->inline_css = 'width: 800px;';
 
 		$html = \JsonForms::getPageForm( $user, $out, $formDescriptor );
 
@@ -112,7 +116,7 @@ class SpecialJsonForms extends QueryPage {
 	 */
 	private function printError( $out, $msg ) {
 		$out->addHTML(
-			new \OOUI\MessageWidget( [
+			(string)new \OOUI\MessageWidget( [
 				'type' => 'error',
 				'label' => new \OOUI\HtmlSnippet( $this->msg( $msg )->parse() ),
 			] ),

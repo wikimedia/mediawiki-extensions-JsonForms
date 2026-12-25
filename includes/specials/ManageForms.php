@@ -38,8 +38,14 @@ class ManageForms extends SpecialPage {
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = true;
-		parent::__construct( 'JsonFormsManageForms', '', $listed );
+		parent::__construct( 'JsonFormsManageForms' );
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return true;
 	}
 
 	/**

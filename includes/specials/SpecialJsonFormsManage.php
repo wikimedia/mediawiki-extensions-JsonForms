@@ -54,8 +54,14 @@ class SpecialJsonFormsManage extends SpecialPage {
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = false;
-		parent::__construct( 'JsonFormsManage', '', $listed );
+		parent::__construct( 'JsonFormsManage' );
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return false;
 	}
 
 	/**
@@ -202,7 +208,7 @@ class SpecialJsonFormsManage extends SpecialPage {
 		$startVal = [];
 		switch ( $item ) {
 			case 'form':
-				$message = new \OOUI\MessageWidget( [
+				$message = (string)new \OOUI\MessageWidget( [
 					'type' => 'info',
 					'label' => new \OOUI\HtmlSnippet(
 						$this->msg(
@@ -285,6 +291,8 @@ class SpecialJsonFormsManage extends SpecialPage {
 		switch ( $action ) {
 			case 'edit':
 				$formData = new stdClass();
+				$formData->formDescriptor = $formDescriptor;
+
 				$formData->schema = $jsonForm;
 				$formData->schemaName =
 					$this->par === 'forms' ? 'Core/CreatePageForm' : 'SchemaBuilder/MetaSchema';
@@ -297,7 +305,6 @@ class SpecialJsonFormsManage extends SpecialPage {
 
 				$formDescriptor->editor_options->debug = false;
 
-				$formData->formDescriptor = $formDescriptor;
 				$formData->startval = new stdClass();
 
 				if ( isset( $articleContent ) ) {
@@ -349,7 +356,7 @@ class SpecialJsonFormsManage extends SpecialPage {
 					] ),
 				);
 
-				$out->addHTML( $layout );
+				$out->addHTML( (string)$layout );
 				$options = $this->showOptions( $request );
 
 				if ( $options ) {
@@ -380,7 +387,7 @@ class SpecialJsonFormsManage extends SpecialPage {
 	 */
 	private function printError( $out, $msg ) {
 		$out->addHTML(
-			new \OOUI\MessageWidget( [
+			(string)new \OOUI\MessageWidget( [
 				'type' => 'error',
 				'label' => new \OOUI\HtmlSnippet( $this->msg( $msg )->parse() ),
 			] ),

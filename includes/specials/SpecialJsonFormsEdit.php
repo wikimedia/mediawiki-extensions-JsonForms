@@ -31,10 +31,14 @@ class SpecialJsonFormsEdit extends SpecialPage {
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = false;
+		parent::__construct( 'JsonFormsEdit' );
+	}
 
-		// https://www.mediawiki.org/wiki/Manual:Special_pages
-		parent::__construct( 'JsonFormsEdit', '', $listed );
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return false;
 	}
 
 	/**
@@ -148,24 +152,14 @@ class SpecialJsonFormsEdit extends SpecialPage {
 
 		$formData = new stdClass();
 		$formData->schema = $jsonForm;
+		$formData->schemaName = 'Core/EditSchemaUI';
 
 		$formDescriptor = \JsonForms::getSourceSchema( 'Default', 'JsonForm' );
-		$formDescriptor->name = 'Default';
-		unset( $formDescriptor->inline_css );
-
-/*
-		$formData->formDescriptor = (object)[
-			'edit' => $editTitle->getFullText(),
-			'editor_options' => (object)[
-				'base_options' => 'MediaWiki:JsonFormsOptions',
-				// 'debug' => true
-			],
-			'width' => 'auto'
-		];
-*/
 		$formData->formDescriptor = $formDescriptor;
-		$formData->edit = $editTitle->getFullText();
-		$formData->width = 'auto';
+
+		$formDescriptor->name = 'Default';
+		$formDescriptor->inline_css = 'width: auto;';
+		$formData->formDescriptor->edit = $editTitle->getFullText();
 
 		$formData->metadata = $metadata;
 
@@ -193,7 +187,7 @@ class SpecialJsonFormsEdit extends SpecialPage {
 	 */
 	private function printError( $out, $msg ) {
 		$out->addHTML(
-			new \OOUI\MessageWidget( [
+			(string)new \OOUI\MessageWidget( [
 				'type' => 'error',
 				'label' => new \OOUI\HtmlSnippet( $this->msg( $msg )->parse() ),
 			] ),

@@ -28,10 +28,14 @@ class SpecialJsonFormsCreate extends SpecialPage {
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = true;
+		parent::__construct( 'JsonFormsCreate' );
+	}
 
-		// https://www.mediawiki.org/wiki/Manual:Special_pages
-		parent::__construct( 'JsonFormsCreate', '', $listed );
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return true;
 	}
 
 	/**
@@ -82,16 +86,15 @@ class SpecialJsonFormsCreate extends SpecialPage {
 			throw new MWException( 'Cannot load core schema' );
 		}
 
-		$formData = (object)[
-			'schema' => $jsonForm,
-			'schemaName' => "core/$schema",
-			'formDescriptor' => (object)[
-				'editor_options' => (object)[
-					'base_options' => 'MediaWiki:JsonFormsOptions',
-				]
-			],
-			'width' => 'auto'
-		];
+		$formData = new stdClass();
+		$formData->schema = $jsonForm;
+		$formData->schemaName = "core/$schema";
+
+		$formDescriptor = \JsonForms::getSourceSchema( 'Default', 'JsonForm' );
+		$formData->formDescriptor = $formDescriptor;
+
+		$formDescriptor->name = 'Default';
+		$formDescriptor->inline_css = 'width: auto;';
 
 		$formData = \JsonForms::prepareFormData( $out, $formData );
 		$res_ = \JsonForms::getJsonFormHtml( $formData );
@@ -114,7 +117,7 @@ class SpecialJsonFormsCreate extends SpecialPage {
 	 * @param string $msg
 	 */
 	private function printError( $out, $msg ) {
-		$out->addHTML( new \OOUI\MessageWidget( [
+		$out->addHTML( (string)new \OOUI\MessageWidget( [
 			'type' => 'error',
 			'label' => new \OOUI\HtmlSnippet( $this->msg( $msg )->parse() )
 		] ) );

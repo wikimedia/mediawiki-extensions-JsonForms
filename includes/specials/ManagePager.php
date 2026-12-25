@@ -87,7 +87,14 @@ class ManagePager extends TablePager {
 		$body = parent::getBody();
 
 		$pout = new ParserOutput;
-		$pout->setRawText( $navigation . '<br />' . $body . '<br />' . $navigation );
+		$text = $navigation . '<br />' . $body . '<br />' . $navigation;
+
+		if ( method_exists( $pout, 'setRawText' ) ) {
+			$pout->setRawText( $text );
+		} else {
+			$pout->setContentHolderText( $text );
+		}
+
 		$pout->addModuleStyles( $this->getModuleStyles() );
 		return $pout;
 	}
@@ -147,7 +154,7 @@ class ManagePager extends TablePager {
 					$query = [ 'action' => 'edit', 'pageid' => $row->page_id ];
 					// $formatted = LinkerClass::link( $this->parentClass->localTitle, $link, [], $query );
 
-					$formatted = new \OOUI\ButtonWidget( [
+					$formatted = (string)new \OOUI\ButtonWidget( [
 						'href' => wfAppendQuery(
 							$this->parentClass->localTitle->getLocalURL(),
 							$query,

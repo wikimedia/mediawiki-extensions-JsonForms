@@ -208,7 +208,11 @@ class JsonFormsHooks {
 
 		} else {
 			$slotContent->serialize();
-			$output->setRawText( $slotContent->getText() );
+			if ( method_exists( $output, 'setRawText' ) ) {
+				$output->setRawText( $slotContent->getText() );
+			} else {
+				$output->setContentHolderText( $slotContent->getText() );
+			}
 		}
 
 		// Prevent the default rendering from running.

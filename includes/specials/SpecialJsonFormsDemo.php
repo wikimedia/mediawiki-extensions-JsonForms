@@ -28,10 +28,14 @@ class SpecialJsonFormsDemo extends SpecialPage {
 	 * @inheritDoc
 	 */
 	public function __construct() {
-		$listed = true;
+		parent::__construct( 'JsonFormsDemo' );
+	}
 
-		// https://www.mediawiki.org/wiki/Manual:Special_pages
-		parent::__construct( 'JsonFormsDemo', '', $listed );
+	/**
+	 * @inheritDoc
+	 */
+	public function isListed() {
+		return true;
 	}
 
 	/**
@@ -79,7 +83,7 @@ class SpecialJsonFormsDemo extends SpecialPage {
 					'remove_false_properties' => false,
 					'debug' => true,
 				],
-				'width' => '800px'
+				'inline_css' => 'width: 800px;'
 			]
 		];
 

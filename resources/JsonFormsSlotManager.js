@@ -95,6 +95,21 @@ JsonFormsSlotManager.prototype.initialize = async function () {
 	};
 };
 
+JsonFormsSlotManager.prototype.createDefaultEditor = async function ( config = {} ) {
+	const editor = JsonFormsSlotManager.super.prototype.createDefaultEditor.call( this );
+
+	editor.on( 'ready', ( editor ) => {
+		this.initButtons( editor );
+	} );
+};
+
+JsonFormsSlotManager.prototype.initButtons = function ( jsonEditor ) {
+	const deleteButton = jsonEditor.getEditor( 'root.footer.buttons.delete' );
+	if ( deleteButton ) {
+		deleteButton.theme.toggle( deleteButton.container, false );
+	}
+};
+
 JsonFormsSlotManager.prototype.submitForm = function () {
 	const formEditor = this.editor.getEditor( 'root.editor' );
 

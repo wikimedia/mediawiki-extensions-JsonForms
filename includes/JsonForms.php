@@ -239,7 +239,7 @@ class JsonForms {
 		$parserOutput->setEnableOOUI();
 		\OOUI\Theme::setSingleton( new \OOUI\WikimediaUITheme() );
 
-		$ret = new OOUI\ButtonWidget( $allParameters );
+		$ret = (string)new OOUI\ButtonWidget( $allParameters );
 
 		return [ $ret, 'noparse' => true, 'isHTML' => true ];
 	}
@@ -363,7 +363,7 @@ class JsonForms {
 		$parserOutput->setEnableOOUI();
 		\OOUI\Theme::setSingleton( new \OOUI\WikimediaUITheme() );
 
-		$ret = new OOUI\ButtonWidget( $allParameters );
+		$ret = (string)new OOUI\ButtonWidget( $allParameters );
 
 		return [ $ret, 'noparse' => true, 'isHTML' => true ];
 	}
@@ -867,7 +867,7 @@ class JsonForms {
 		$parserOutput->setEnableOOUI();
 		\OOUI\Theme::setSingleton( new \OOUI\WikimediaUITheme() );
 
-		return new \OOUI\MessageWidget( [
+		return (string)new \OOUI\MessageWidget( [
 			'type' => 'error',
 			'label' => new \OOUI\HtmlSnippet( wfMessage( $msg )->parse() ),
 		] );

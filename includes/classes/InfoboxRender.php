@@ -214,7 +214,7 @@ class InfoboxRender extends BaseRender {
 
 		if ( $this->user->isAllowed( 'jsonforms-caneditdata' ) ) {
 			$editUrl = $this->title->getLocalURL( 'action=jsonedit' );
-			$edit = new \OOUI\ButtonWidget( [
+			$edit = (string)new \OOUI\ButtonWidget( [
 				'icon' => 'edit',
 				'flags' => [ 'progressive' ],
 				'framed' => false,
@@ -339,12 +339,11 @@ class InfoboxRender extends BaseRender {
 		$icon = $this->getFormatIcon( $format );
 
 		if ( $icon ) {
-			$iconWidget = new \OOUI\IconWidget( [
+			return (string)new \OOUI\IconWidget( [
 				'icon' => $icon,
 				'classes' => [ 'infobox-format-hint' ],
 				'title' => 'Format: ' . htmlspecialchars( $format )
 			] );
-			return $iconWidget;
 		}
 		$icon = $this->getFormatIconHtml( $format );
 		if ( !$icon ) {
@@ -584,7 +583,7 @@ class InfoboxRender extends BaseRender {
 		$user = User::newFromName( $username );
 		$exists = $user && $user->getId() > 0;
 
-		$link = new \OOUI\ButtonWidget( [
+		$link = (string)new \OOUI\ButtonWidget( [
 			'label' => $username,
 			'href' => $userTitle->getLocalURL(),
 			'target' => '_blank',
@@ -629,7 +628,7 @@ class InfoboxRender extends BaseRender {
 			] );
 		}
 
-		$link = new \OOUI\ButtonWidget( [
+		$link = (string)new \OOUI\ButtonWidget( [
 			'label' => $categoryName,
 			'href' => $categoryTitle->getLocalURL(),
 			'target' => '_blank',
@@ -671,7 +670,7 @@ class InfoboxRender extends BaseRender {
 	 * @return string
 	 */
 	private function renderEmail( $value ): string {
-		return new \OOUI\ButtonWidget( [
+		return (string)new \OOUI\ButtonWidget( [
 			'label' => $value,
 			'target' => '_blank',
 			'framed' => false,

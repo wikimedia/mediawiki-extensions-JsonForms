@@ -7,8 +7,7 @@
 	"license-name": "GPL-2.0-or-later",
 	"type": "parserhook",
 	"requires": {
-		"MediaWiki": ">= 1.39.13",
-		"extensions": {}
+		"MediaWiki": ">= 1.39.13"
 	},
 	"MessagesDirs": {
 		"JsonForms": [ "i18n" ]
@@ -178,6 +177,7 @@
 				"libs/intl-tel-input/js/intlTelInput.js",
 				"editor/jsonforms-editor.js",
 				"JsonForms.js",
+				"style.js",
 				"Utilities.js",
 				"EnumProviders.js",
 				"Events.js",
@@ -294,6 +294,8 @@
 				"jsonforms-instance-delete-article",
 				"jsonforms-instance-schema-required",
 				"jsonforms-instance-delete-data",
+				"jsonforms-instance-style-read-more",
+				"jsonforms-instance-style-read-less",
 
 				"jsonforms-editor-error-value-must-be-a-valid",
 				"jsonforms-editor-error-notset",
@@ -347,6 +349,13 @@
 				"jsonforms-editor-error-contains-array"
 			],
 			"position": "top"
+		},
+		"ext.JsonForms.Namespace.styles": {
+			"localBasePath": "resources",
+			"remoteExtPath": "JsonForms/resources",
+			"styles": [
+				"style.css"
+			]
 		},
 		"ext.JsonForms.infobox": {
 			"localBasePath": "resources",

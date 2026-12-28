@@ -133,7 +133,7 @@
 						{
 							"rel": "describedBy",
 							"href": "JsonSchema:{{schema}}",
-							"x-destroy-values-on-switch": true,
+							"x-handle-value-strategy": "destroy",
 							"x-no-validate": true
 						}
 					]
@@ -186,7 +186,7 @@
 								{
 									"rel": "describedBy",
 									"href": "JsonSchema:{{schemaName}}",
-									"x-destroy-values-on-switch": true
+									"x-handle-value-strategy": "destroy"
 								}
 							]
 						}

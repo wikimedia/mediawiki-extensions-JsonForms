@@ -25,7 +25,7 @@
 				{
 					"rel": "describedBy",
 					"href": "JsonSchema:{{schema}}",
-					"x-destroy-values-on-switch": true
+					"x-handle-value-strategy": "destroy"
 				}
 			]
 		}

@@ -493,37 +493,3 @@ JsonForms.hooks = {};
 // or use mw.hook
 JsonForms.emitter = new OO.EventEmitter();
 window.JsonForms = JsonForms;
-
-( function ( $ ) {
-	$( () => {
-		function resizeTreeSidePanel() {
-			const leftSelector =
-				'.jsonforms-treewidget:not(.jsonforms-treewidget-resizeable).oo-ui-menuLayout-showMenu .oo-ui-menuLayout-menu';
-			const rightSelector =
-				'.jsonforms-treewidget:not(.jsonforms-treewidget-resizeable).oo-ui-menuLayout-showMenu .oo-ui-menuLayout-content';
-
-			const $left = $( leftSelector );
-			const $right = $( rightSelector );
-
-			if ( !$left[ 0 ] || !$right[ 0 ] ) {
-				return;
-			}
-
-			const leftRect = $left[ 0 ].getBoundingClientRect();
-			const containerRect = $right[ 0 ].getBoundingClientRect();
-
-			const viewportHeight = $( window ).height();
-			const toViewport = viewportHeight - leftRect.top;
-			const toContainer = containerRect.bottom - leftRect.top;
-			let available = Math.min( toViewport, toContainer );
-			available = Math.max( 0, available );
-
-			$left.css( 'max-height', available + 'px' );
-		}
-
-		$( window ).on( 'scroll resize', resizeTreeSidePanel );
-		resizeTreeSidePanel();
-	} );
-
-// eslint-disable-next-line no-undef
-}( jQuery ) );

@@ -476,33 +476,39 @@
 						"properties": {
 							"rel": {
 								"type": "string",
-								"description": "Link relation type"
+								"description": "Link relation type, use \"described by\" to enable the hyperschema ([https://json-schema.org/draft/2019-09/json-schema-hypermedia reference])",
+								"x-description-format": "wikitext"
 							},
 							"href": {
 								"type": "string",
-								"description": "URI template for the link"
+								"description": "URI template for the link, can be a schema in the JsonSchema namespace"
 							},
-							"x-destroy-values-on-switch": {
-								"type": "boolean",
-								"default": false,
-								"description": "Destroy value on switch"
+							"x-handle-value-strategy": {
+								"type": "string",
+								"description": "Determine how to handle the value on editor switch",
+								"enum": [
+									"keep",
+									"destroy",
+									"self-cached"
+								]
 							},
 							"x-no-validate": {
 								"type": "boolean",
 								"default": false,
-								"description": "No validate"
+								"description": "Disable validation"
 							}
 						}
 					}
 				},
 				"x-switch": {
 					"type": "string",
-					"description": "Widget for switch",
+					"description": "Widget for switch (use a toggle only if the schema has only 2 types and one of them is boolean)",
 					"enum": [
 						"OO.ui.ButtonMenuSelectWidget",
 						"OO.ui.ButtonSelectWidget",
 						"OO.ui.RadioSelectInputWidget",
-						"OO.ui.DropdownInputWidget"
+						"OO.ui.DropdownInputWidget",
+						"OO.ui.ToggleSwitchWidget"
 					],
 					"default": "OO.ui.ButtonSelectWidget"
 				},
@@ -519,6 +525,23 @@
 							"href": "JsonSchema:SchemaBuilder/InputOptions#/definitions/{{x-switch}}"
 						}
 					]
+				},
+				"x-repeat-item-title-and-label" : {
+					"description": "Show items title also if already used as a switch label",
+					"enum": [
+						"primitives",
+						"objects",
+						"all",
+						"never"
+					],
+					"x-enum-titles": [
+						"for primitives only",
+						"for objects only",
+						"never",
+						"always"
+					],
+					"type": "boolean",
+					"default": "primitives"
 				}
 			}
 		},
@@ -770,6 +793,7 @@
 					"type": "string",
 					"default": "text",
 					"enum": [
+						"code",
 						"color",
 						"json",
 						"hidden",
@@ -792,6 +816,16 @@
 						"x-format-type": "custom"
 					},
 					"description": "Custom format type"
+				},
+				"codemirror-message": {
+					"type": "null",
+					"x-message": {
+						"label": "Requires extension CodeMirror",
+						"type": "warning"
+					},
+					"x-dependency": {
+						"x-format": "code"
+					}
 				},
 				"x-input": {
 					"x-watch": ["format", "x-format"],

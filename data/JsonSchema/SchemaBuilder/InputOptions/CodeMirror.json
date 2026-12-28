@@ -1,0 +1,21 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "CodeMirror Options",
+	"description": "Configuration options for the CodeMirror widget",
+	"x-message": {
+		"label": "Reference: [https://www.mediawiki.org/wiki/Extension:CodeMirror Extension:CodeMirror]. Schema: [[JsonSchema:SchemaBuilder/InputOptions/CodeMirror]]",
+		"x-label-format": "wikitext"
+	},
+	"type": "object",
+	"properties": {
+		"mode": {
+			"type": "string",
+			"enum": ["mediawiki", "javascript", "css", "json", "jsonc", "lua", "vue"],
+			"description": "The CodeMirror language mode to use for syntax highlighting.",
+			"default": "css"
+		}
+	},
+	"required": ["mode"],
+	"additionalProperties": true
+}
+

@@ -77,12 +77,14 @@ JsonFormsNewArticle.prototype.initialize = async function () {
 	);
 };
 
-JsonFormsNewArticle.prototype.createDefaultEditor = async function ( config = {} ) {
+JsonFormsNewArticle.prototype.createDefaultEditor = function ( config = {} ) {
 	const editor = JsonFormsNewArticle.super.prototype.createDefaultEditor.call( this );
 
 	editor.on( 'ready', ( editor ) => {
 		this.initButtons( editor );
 	} );
+
+	return editor;
 };
 
 JsonFormsNewArticle.prototype.initButtons = function ( jsonEditor ) {
@@ -270,7 +272,7 @@ JsonFormsNewArticle.prototype.submitForm = function () {
 
 			const jsonFormsNewArticle = new JsonFormsNewArticle( el, data );
 			await jsonFormsNewArticle.initialize();
-			const editor = jsonFormsNewArticle.createDefaultEditor();
+			jsonFormsNewArticle.createDefaultEditor();
 
 		} );
 	} );

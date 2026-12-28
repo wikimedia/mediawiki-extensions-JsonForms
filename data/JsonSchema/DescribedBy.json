@@ -26,7 +26,7 @@
 				{
 					"rel": "describedBy",
 					"href": "#/definitions/{{propertyType}}",
-					"x-destroy-values-on-switch": true
+					"x-handle-value-strategy": "destroy"
 				}
 			]
 		}

@@ -1003,7 +1003,10 @@ class SubmitForm {
 				$title_ = TitleClass::newFromText( $data->config->currentTitle );
 				if ( $title_ && $title_->isKnown() ) {
 					$wikiPage_ = \JsonForms::getWikiPage( $title_ );
-					$wikiPage_->doPurge();
+					// is null for special pages
+					if ( $wikiPage_ ) {
+						$wikiPage_->doPurge();
+					}
 					$localUrl = $title_->getLocalURL();
 				}
 				break;
@@ -1016,7 +1019,10 @@ class SubmitForm {
 
 						if ( $targetTitle->getFullText() !== $title_->getFullText() ) {
 							$wikiPage_ = \JsonForms::getWikiPage( $title_ );
-							$wikiPage_->doPurge();
+							// is null for special pages
+							if ( $wikiPage_ ) {
+								$wikiPage_->doPurge();
+							}
 						}
 						break;
 					}

@@ -95,12 +95,14 @@ JsonFormsSlotManager.prototype.initialize = async function () {
 	};
 };
 
-JsonFormsSlotManager.prototype.createDefaultEditor = async function ( config = {} ) {
+JsonFormsSlotManager.prototype.createDefaultEditor = function ( config = {} ) {
 	const editor = JsonFormsSlotManager.super.prototype.createDefaultEditor.call( this );
 
 	editor.on( 'ready', ( editor ) => {
 		this.initButtons( editor );
 	} );
+
+	return editor;
 };
 
 JsonFormsSlotManager.prototype.initButtons = function ( jsonEditor ) {
@@ -149,7 +151,7 @@ resolve()
 		new mw.Api()
 			.postWithToken( 'csrf', payload )
 			.done( ( thisRes ) => {
-				console.log( 'thisRes', thisRes );
+				// console.log( 'thisRes', thisRes );
 				let result = thisRes[ payload.action ].result;
 				result = JSON.parse( result );
 				if ( result.errors && result.errors.length ) {

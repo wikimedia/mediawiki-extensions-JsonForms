@@ -448,6 +448,10 @@
 	margin: 2px;
 }
 
+.jsonforms-editor .oo-ui-toolbar-tools a {
+	font-weight: bold;
+}
+
 .jsonforms-editor .expander-button a:focus {
 	outline: 0 !important;
 	box-shadow: none !important;
@@ -899,4 +903,34 @@
 	> .oo-ui-fieldLayout-body
 	> .oo-ui-fieldLayout-field {
 	padding-right: 4px;
+}
+
+.jsonforms-codemirror-container .cm-editor {
+	min-height: 340px;
+}
+
+.json-forms-namespace-message {
+	margin-bottom: 8px;
+}
+
+.jsonforms-editor .jsonforms-description,
+/* stylelint-disable-next-line no-descending-specificity */
+.jsonforms-editor .jsonforms-formcontrol label {
+	display: -webkit-box !important;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden !important;
+}
+
+/* Expanded state: remove the clamp and restore normal block layout. */
+.jsonforms-editor .expandable.is-expanded {
+	display: block;
+	-webkit-line-clamp: unset;
+	overflow: visible;
+}
+
+/* Toggle button inserted after the box by JS. */
+.jsonforms-editor .read-more-btn {
+	display: block;
+	margin-top: 8px;
 }

@@ -250,7 +250,7 @@ JsonFormsPageForm.prototype.initButtons = function ( jsonEditor ) {
 	}
 };
 
-JsonFormsPageForm.prototype.createDefaultEditor = async function ( config = {} ) {
+JsonFormsPageForm.prototype.createDefaultEditor = function ( config = {} ) {
 	config = {
 		...config,
 		schema: this.schema,
@@ -860,7 +860,7 @@ resolve()
 								} );
 								resolve( result );
 								this.editor.destroy();
-								this.createDefaultEditor().then( ( editor ) => {} );
+								this.createDefaultEditor();
 							}
 							break;
 						case 'target':
@@ -895,7 +895,7 @@ window.JsonFormsPageForm = JsonFormsPageForm;
 			// const data = structuredClone( rawData );
 			const jsonFormsPageForm = new JsonFormsPageForm( el, data );
 			await jsonFormsPageForm.initialize();
-			await jsonFormsPageForm.createDefaultEditor();
+			jsonFormsPageForm.createDefaultEditor();
 		}
 	} );
 	// eslint-disable-next-line no-undef

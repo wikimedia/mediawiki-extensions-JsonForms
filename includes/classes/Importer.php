@@ -25,6 +25,7 @@ namespace MediaWiki\Extension\JsonForms;
 
 use MediaWiki\Extension\JsonForms\Aliases\Title as TitleClass;
 use MediaWiki\Extension\JsonForms\Utils\SafeJsonEncoder;
+use MediaWiki\Extension\JsonForms\Utils\UploadFromLocalPath;
 use MediaWiki\MediaWikiServices;
 
 class Importer {
@@ -56,6 +57,14 @@ class Importer {
 	/** @var callable */
 	protected $callbackContent;
 
+	/** @var array */
+	private $fileUploads = [];
+
+	/** @var array */
+	private $filePages = [];
+
+	private const KEEP_EXTENSIONS = [ 'css' ];
+
 	/**
 	 * @param string $path
 	 */
@@ -72,14 +81,17 @@ class Importer {
 		$this->contentModels = $contentHandlerFactory->getContentModels();
 
 		$this->groupSlotContents( $path, '' );
-
-		// print_r($this->pageSlots);
-		// print_r($this->filenameMap);
 	}
 
 	public function doImport() {
+		$allPages = array_unique( array_merge(
+			array_keys( $this->pageSlots ),
+			array_keys( $this->filePages )
+		) );
+
 		$failed = [];
-		foreach ( $this->pageSlots as $titleStr => $slots ) {
+		foreach ( $allPages as $titleStr ) {
+			$slots = $this->pageSlots[$titleStr] ?? [];
 			echo "importing $titleStr" . PHP_EOL;
 
 			foreach ( $slots as &$value ) {
@@ -89,6 +101,20 @@ class Importer {
 			}
 
 			try {
+				if ( isset( $this->filePages[$titleStr] ) ) {
+					$this->importFilePage( $titleStr, $slots );
+					if ( !count( $this->errors ) ) {
+						echo ' (success)' . PHP_EOL;
+					} else {
+						echo ' errors:' . implode( PHP_EOL, $this->errors ) . PHP_EOL;
+					}
+					continue;
+				}
+
+				if ( !count( $slots ) ) {
+					continue;
+				}
+
 				$title_ = TitleClass::newFromText( $titleStr );
 				$titleStr = $this->makeTitle( $title_ );
 
@@ -126,6 +152,86 @@ class Importer {
 	}
 
 	/**
+	 * @param string $titleStr
+	 * @param array $slots
+	 */
+	private function importFilePage( $titleStr, $slots ) {
+		$title_ = TitleClass::newFromText( $titleStr );
+		$prefixed = $this->makeTitle( $title_ );
+		echo $prefixed . "\n";
+		$title_ = TitleClass::newFromText( $prefixed );
+
+		if ( $title_ === null || !$title_->isValid() ) {
+			$this->errors[] = "invalid File title: $prefixed";
+			return;
+		}
+
+		$uploadPath = $this->fileUploads[$prefixed]
+			?? $this->fileUploads[$titleStr]
+			?? null;
+
+		if ( $uploadPath === null || !is_file( $uploadPath ) ) {
+			$this->errors[] = "no binary source file found for '$prefixed'";
+			return;
+		}
+
+		// upload from a copy since performUpload will always delete the source file
+		$tmpCopy = tempnam( sys_get_temp_dir(), 'pm-upload-' );
+		if ( $tmpCopy === false || !copy( $uploadPath, $tmpCopy ) ) {
+			$this->errors[] = "could not create temp copy of '$uploadPath'";
+			return;
+		}
+
+		$upload = new UploadFromLocalPath();
+		$upload->initializePathInfo(
+			basename( $uploadPath ),
+			$tmpCopy,
+			filesize( $tmpCopy ),
+			true
+		);
+
+		$verify = $upload->verifyUpload();
+		if ( ( $verify['status'] ?? \UploadBase::OK ) !== \UploadBase::OK ) {
+			$status = $upload->convertVerifyErrorToStatus( $verify );
+			$this->errors[] = 'verify failed: ' . $status->getWikiText();
+
+			// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+			@unlink( $tmpCopy );
+			return;
+		}
+
+		$status = $upload->performUpload(
+			'imported from file system',
+			'',
+			false,
+			$this->user
+		);
+
+		// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+		@unlink( $tmpCopy );
+
+		if ( !$status->isGood() ) {
+			$this->errors[] = 'upload failed: ' . $status->getWikiText();
+			return;
+		}
+
+		if ( !count( $slots ) ) {
+			return;
+		}
+
+		try {
+			if ( $title_->isKnown() ) {
+				\JsonForms::saveRevision( $this->user, $title_, $slots, $this->errors );
+			} else {
+				$timestamp = $slots[0]['timestamp'] ?? wfTimestampNow();
+				\JsonForms::importRevision( $title_, $slots, $timestamp, $this->errors );
+			}
+		} catch ( \Exception $e ) {
+			$this->errors[] = 'description page save failed: ' . $e->getMessage();
+		}
+	}
+
+	/**
 	 * @param string $path
 	 * @param string $relPath
 	 */
@@ -141,7 +247,23 @@ class Importer {
 				$this->groupSlotContents( $filePath_, ( $relPath ? "$relPath/$filename" : $filename ) );
 
 			} elseif ( is_file( $filePath_ ) ) {
+				if ( $this->isBinaryAssetFile( $filename, $relPath ) ) {
+					$pageName = $this->extractPageName( $filename, $relPath );
+					if ( $pageName === null ) {
+						echo "Skipping invalid file binary: $filename" . PHP_EOL;
+						continue;
+					}
+					$this->filePages[$pageName] = true;
+					$this->fileUploads[$pageName] = $filePath_;
+					echo "Found binary file: $filename -> File page: $pageName" . PHP_EOL;
+					continue;
+				}
+
 				$pageName = $this->extractPageName( $filename, $relPath );
+				if ( $pageName === null ) {
+					echo "Skipping invalid page name for: $filename" . PHP_EOL;
+					continue;
+				}
 				$slotData = $this->extractSlotData( $filename, $filePath_ );
 
 				if ( $pageName && $slotData ) {
@@ -155,6 +277,29 @@ class Importer {
 	}
 
 	/**
+	 * @param string $filename
+	 * @param string $relPath
+	 * @return bool
+	 */
+	private function isBinaryAssetFile( $filename, $relPath ) {
+		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+
+		// file description
+		if ( $ext === 'wikitext' ) {
+			return false;
+		}
+
+		$parts = explode( '/', $relPath );
+		$namespace = array_shift( $parts );
+		if ( strtolower( $namespace ) !== 'file' ) {
+			return false;
+		}
+
+		// ex: baseName.slot_type.contentModel
+		return strpos( $filename, '.slot_' ) === false;
+	}
+
+	/**
 	 * @param string $str
 	 * @return string
 	 */
@@ -165,16 +310,38 @@ class Importer {
 	}
 
 	/**
-	 * @param string $filename
-	 * @param string $relPath
+	 * @param string $pagename
 	 * @return string
 	 */
-	private function extractPageName( $filename, $relPath ) {
+	private function makeSafeArticleName( $pagename ) {
+		$safe = str_replace( '/', '-', $pagename );
+		$safe = preg_replace( '/-+/', '-', $safe );
+		$safe = trim( $safe, '-' );
+		return $safe;
+	}
+
+	/**
+	 * @param string $filename
+	 * @param string $relPath
+	 * @param bool $preserveExtension
+	 * @return string|null
+	 */
+	private function extractPageName( $filename, $relPath, $preserveExtension = false ) {
 		$parts = explode( '/', $relPath );
 		$namespace = array_shift( $parts );
 
-		$filename_ = explode( '.', $filename, 2 );
-		$baseName = $filename_[0];
+		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+		$keepExt = $preserveExtension || in_array( $ext, self::KEEP_EXTENSIONS, true );
+
+		if ( strtolower( $namespace ) === 'file' ) {
+			$pos = strpos( $filename, '.slot_' );
+			$baseName = ( $pos !== false ) ? substr( $filename, 0, $pos ) : $filename;
+		} elseif ( $keepExt ) {
+			$baseName = $filename;
+		} else {
+			$filename_ = explode( '.', $filename, 2 );
+			$baseName = $filename_[0];
+		}
 
 		$parts[] = $baseName;
 
@@ -185,8 +352,20 @@ class Importer {
 
 		$title = TitleClass::newFromText( $ret );
 
-		// $title->getLocalURL( [ 'action' => 'raw' ] );
 		$this->filenameMap[$pagename] = $this->makeTitle( $title );
+
+		if ( $title && $title->getNamespace() === NS_FILE ) {
+			$safePagename = $this->makeSafeArticleName( $pagename );
+			$this->filePages[$ret] = true;
+
+			$ret = $namespace . ':' . $safePagename;
+			$title = TitleClass::newFromText( $ret );
+
+			if ( $title === null || !$title->isValid() ) {
+				return null;
+			}
+			$this->filenameMap[$pagename] = $this->makeTitle( $title );
+		}
 
 		return $ret;
 	}
@@ -196,6 +375,10 @@ class Importer {
 	 * @return string
 	 */
 	private function makeTitle( $title ) {
+		if ( $title->getNamespace() === NS_FILE ) {
+			return \JsonForms::getFormattedNamespace( $title->getNamespace() ) .
+				':' . $title->getText();
+		}
 		return \JsonForms::getFormattedNamespace( $title->getNamespace() ) .
 			':' . $this->prefix . $title->getText();
 	}
@@ -297,9 +480,7 @@ class Importer {
 			if ( $ext === 'js' ) {
 				$ext = 'javascript';
 			}
-			if ( in_array( $ext, $this->contentModels ) ) {
-				$contentModel = $ext;
-			}
+			$contentModel = $ext;
 		}
 
 		// exceptions
@@ -307,6 +488,13 @@ class Importer {
 			case 'lua':
 				$contentModel = 'Scribunto';
 				break;
+		}
+
+		if ( $contentModel !== '' && !in_array( $contentModel, $this->contentModels ) ) {
+			$contentModel = 'wikitext';
+		}
+		if ( $contentModel === '' ) {
+			$contentModel = 'wikitext';
 		}
 
 		// slots defined using $wgWSSlotsDefinedSlots

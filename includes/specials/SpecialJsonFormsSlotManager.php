@@ -216,6 +216,7 @@ class SpecialJsonFormsSlotManager extends SpecialPage {
 
 		$formDescriptor->name = 'Default';
 		$formDescriptor->inline_css = 'width: auto;';
+		// $formDescriptor->editor_options->debug = true;
 		$formDescriptor->action = ( !$editTitle ? 'create' : 'edit' );
 
 		$formData->metadata = $metadata;

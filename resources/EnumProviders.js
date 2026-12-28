@@ -182,7 +182,7 @@
 						return [ 'captcha' ];
 
 					case 'code':
-						return [ 'Ace' ];
+						return [ 'CodeMirror' ];
 
 					case 'color':
 						return [ 'ColorPicker' ];
@@ -195,7 +195,7 @@
 						return [ 'mw.widgets.DateInputWidget' ];
 
 					case 'json':
-						return [ 'JsonEditor', 'JsonForms' ];
+						return [ 'JsonEditor', 'CodeMirror', 'JsonForms' ];
 
 					case 'tree':
 						return [ 'FancyTree' ];
@@ -211,9 +211,6 @@
 
 					case 'rating':
 						return [ 'RatingWidget' ];
-
-					case 'stripe':
-						return [ 'stripe' ];
 
 					case 'tel':
 						return [ 'intl-tel-input' ];
@@ -392,7 +389,10 @@
 					default:
 						if ( jsonformsConfig.jsonContentModels.includes( contentModel ) ) {
 							// , jsonforms: 'JsonForms',  codeeditor: 'codeEditor',
-							options = { jsoneditor: 'JSON Editor' };
+							options = {
+								jsoneditor: 'JSON Editor',
+								codemirror: 'CodeMirror'
+							};
 						}
 				}
 

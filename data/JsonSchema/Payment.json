@@ -5,22 +5,9 @@
 	"oneOf": [
 		{
 			"title": "None",
-			"type": "object",
-			"properties": {
-				"method": {
-					"type": "string",
-					"x-hidden": true,
-					"enum": [
-						"none"
-					]
-				}
-			},
-			"required": [
-				"method"
-			],
-			"options": {
-				"hidden": true
-			}
+			"type": "boolean",
+			"const": false,
+			"x-hidden": true
 		},
 		{
 			"title": "Bank EFT",

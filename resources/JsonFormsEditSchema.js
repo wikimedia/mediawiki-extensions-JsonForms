@@ -189,7 +189,7 @@ JsonFormsEditSchema.prototype.submitForm = function () {
 			const jsonFormsEditSchema = new JsonFormsEditSchema( el, data );
 			await jsonFormsEditSchema.initialize();
 
-			const editor = jsonFormsEditSchema.createDefaultEditor();
+			jsonFormsEditSchema.createDefaultEditor();
 		} );
 	} );
 

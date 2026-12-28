@@ -33,6 +33,12 @@
 			"x-format": "json",
 			"x-input": "jsoneditor"
 		},
+		"editor_codemirror": {
+			"type": "string",
+			"x-compact": true,
+			"x-format": "json",
+			"x-input": "codemirror"
+		},
 		"editor_jsonforms": {
 			"type": "string",
 			"x-compact": true,

@@ -1058,11 +1058,13 @@ class JsonForms {
 			'label' => new \OOUI\HtmlSnippet(
 				wfMessage( $messageKey, $url )->text()
 			),
+			'classes' => [ 'json-forms-namespace-message' ]
 		] );
 
 		// display OOUI icons
 		$outputPage->addModuleStyles( [
-			'oojs-ui.styles.icons-editing-core'
+			'oojs-ui.styles.icons-editing-core',
+			'ext.JsonForms.Namespace.styles'
 		] );
 
 		$outputPage->prependHTML( (string)$html );

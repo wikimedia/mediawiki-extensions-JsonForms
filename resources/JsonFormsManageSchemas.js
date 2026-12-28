@@ -61,12 +61,14 @@ JsonFormsManageSchemas.prototype.initialize = async function () {
 	this.schema = this.adjustFormSchema();
 };
 
-JsonFormsManageSchemas.prototype.createDefaultEditor = async function ( config = {} ) {
+JsonFormsManageSchemas.prototype.createDefaultEditor = function ( config = {} ) {
 	const editor = JsonFormsManageSchemas.super.prototype.createDefaultEditor.call( this );
 
 	editor.on( 'ready', ( editor ) => {
 		this.initButtons( editor );
 	} );
+
+	return editor;
 };
 
 JsonFormsManageSchemas.prototype.initButtons = function ( jsonEditor ) {
@@ -372,7 +374,7 @@ $( () => {
 		const data = $( el ).data().formData;
 		const jsonFormsManageSchemas = new JsonFormsManageSchemas( el, data );
 		await jsonFormsManageSchemas.initialize();
-		const editor = await jsonFormsManageSchemas.createDefaultEditor();
+		jsonFormsManageSchemas.createDefaultEditor();
 	} );
 
 } );

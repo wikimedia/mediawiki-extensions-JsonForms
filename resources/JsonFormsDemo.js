@@ -39,7 +39,7 @@ OO.inheritClass( JsonFormsDemo, JsonForms );
 
 			const jsonFormsDemo = new JsonFormsDemo( el, data );
 			await jsonFormsDemo.initialize();
-			const editor = jsonFormsDemo.createDefaultEditor();
+			jsonFormsDemo.createDefaultEditor();
 		} );
 	} );
 

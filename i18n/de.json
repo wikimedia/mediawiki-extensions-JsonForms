@@ -350,6 +350,8 @@
 	"jsonforms-instance-delete-article": "Den Artikel des Schemas löschen, ok ?",
 	"jsonforms-instance-schema-required": "Schema ist erforderlich",
 	"jsonforms-instance-delete-data": "Formulardaten löschen, ok ?",
+	"jsonforms-instance-style-read-more": "Mehr lesen",
+	"jsonforms-instance-style-read-less": "Weniger",
 	"jsonforms-infobox-copied-to-clipboard": "In die Zwischenablage kopiert",
 
 	"jsonforms-editor-error-value-must-be-a-valid": "Wert muss ein gültiger $1 sein",

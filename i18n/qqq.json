@@ -330,6 +330,8 @@
 	"jsonforms-instance-delete-article": "Confirmation message before deleting a schema",
 	"jsonforms-instance-schema-required": "Error message when a schema is required",
 	"jsonforms-instance-delete-data": "Error message when deleting form data",
+	"jsonforms-instance-style-read-more": "Button read more",
+	"jsonforms-instance-style-read-less": "button read less",
 	"jsonforms-infobox-copied-to-clipboard": "Copied to clipboard message",
 
 	"jsonforms-editor-error-value-must-be-a-valid": "Validation error message. Parameter:\n* $1 - the expected type",

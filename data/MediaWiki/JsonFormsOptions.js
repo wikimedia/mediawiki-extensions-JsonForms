@@ -149,6 +149,78 @@ export default {
 				};
 			},
 
+			jsonList: function () {
+				const cache = {};
+
+				function parseJsonItems(content) {
+					let data;
+					try {
+						data = JSON.parse(content);
+					} catch (e) {
+						console.log('jsonList: invalid JSON in article content', e);
+						return [];
+					}
+
+					 // Supported:
+					 // * { "k": "v" } map
+					 // * [{ value, text }]
+					 // * [{ key, label }]
+					 // * [{ key, value }]
+					 // * [{ value, label }]
+					 // * [{ value }] value=value, text=value
+					if (Array.isArray(data)) {
+						return data.map((entry) => ({
+							value: entry.value ?? entry.key ?? '',
+							text: entry.text ?? entry.label ?? entry.value ?? '',
+						}));
+					}
+
+					if (data && typeof data === 'object') {
+						return Object.entries(data).map(([key, value]) => ({
+							value: key,
+							text: typeof value === 'string' ? value : String(value),
+						}));
+					}
+
+					console.log(
+						'jsonList: article content is not a JSON object or array',
+					);
+					return [];
+				}
+
+				return {
+					source: (editor, { item, watched }) => {
+						const jsonForm = editor.jsoneditor.jsonFormsInstance;
+
+						if (
+							!editor.schema['x-enum-provider-config'] ||
+							!editor.schema['x-enum-provider-config'].article
+						) {
+							console.log(
+								'A key "article" must be specified in an object with key "x-enum-provider-config" in the enum schema',
+							);
+
+							return [];
+						}
+
+						const pageTitle = editor.schema['x-enum-provider-config'].article;
+						if (cache[pageTitle]) {
+							return cache[pageTitle];
+						}
+
+						return jsonForm.fetchArticleContent(pageTitle).then((content) => {
+							cache[pageTitle] = parseJsonItems(content);
+							return cache[pageTitle];
+						});
+					},
+					filter: (editor, { item, watched }) => {
+						return true;
+					},
+					title: (editor, { item, watched }) => item.text,
+					value: (editor, { item, watched }) => item.value,
+				};
+			},
+
 			jsonSchemas: function () {
 				let cache = null;
 				let pending = null;

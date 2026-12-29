@@ -18,7 +18,7 @@
 			const cs = window.getComputedStyle( el );
 
 			// Not laid out yet (hidden / display:none) — skip without marking done.
-			if ( el.scrollHeight === 0 ) {
+			if ( el.scrollHeight === 0 || el.offsetWidth === 0 || el.offsetHeight === 0 ) {
 				return;
 			}
 

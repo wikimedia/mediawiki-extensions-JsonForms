@@ -1,3 +1,9 @@
+/**
+ * This file is part of the MediaWiki extension JsonForms.
+ *
+ * @license GPL-2.0-or-later
+ */
+
 /* eslint-disable no-unused-vars */
 /* eslint-disable no-case-declarations */
 

@@ -83,154 +83,6 @@ class Importer {
 		$this->groupSlotContents( $path, '' );
 	}
 
-	public function doImport() {
-		$allPages = array_unique( array_merge(
-			array_keys( $this->pageSlots ),
-			array_keys( $this->filePages )
-		) );
-
-		$failed = [];
-		foreach ( $allPages as $titleStr ) {
-			$slots = $this->pageSlots[$titleStr] ?? [];
-			echo "importing $titleStr" . PHP_EOL;
-
-			foreach ( $slots as &$value ) {
-				if ( $value['model'] === 'json' ) {
-					$value['text'] = $this->updateRefs( $titleStr, $value['text'] );
-				}
-			}
-
-			try {
-				if ( isset( $this->filePages[$titleStr] ) ) {
-					$this->importFilePage( $titleStr, $slots );
-					if ( !count( $this->errors ) ) {
-						echo ' (success)' . PHP_EOL;
-					} else {
-						echo ' errors:' . implode( PHP_EOL, $this->errors ) . PHP_EOL;
-					}
-					continue;
-				}
-
-				if ( !count( $slots ) ) {
-					continue;
-				}
-
-				$title_ = TitleClass::newFromText( $titleStr );
-				$titleStr = $this->makeTitle( $title_ );
-
-				echo $titleStr . "\n";
-				$title_ = TitleClass::newFromText( $titleStr );
-
-				// use importRevision only if the article does not exist,
-				// otherwise the slot metadata if present will be lost
-				if ( $title_->isKnown() ) {
-					$res_ = \JsonForms::saveRevision( $this->user, $title_, $slots, $this->errors );
-
-				} else {
-					$timestamp = $value['timestamp'] ?? wfTimestampNow();
-					\JsonForms::importRevision( $title_, $slots, $timestamp, $this->errors );
-				}
-
-				if ( !count( $this->errors ) ) {
-					echo ' (success)' . PHP_EOL;
-				} else {
-					echo ' errors:' . implode( PHP_EOL, $this->errors ) . PHP_EOL;
-				}
-
-			} catch ( \Exception $e ) {
-				echo '***error ' . $e->getMessage();
-				$failed[$titleStr] = $e->getMessage();
-			}
-		}
-
-		if ( count( $failed ) ) {
-			echo '(JsonForms) ***error importing ' . count( $failed ) . ' articles' . PHP_EOL;
-			foreach ( $failed as $titleStr => $message ) {
-				echo "Failed to import: $titleStr - Error: $message" . PHP_EOL;
-			}
-		}
-	}
-
-	/**
-	 * @param string $titleStr
-	 * @param array $slots
-	 */
-	private function importFilePage( $titleStr, $slots ) {
-		$title_ = TitleClass::newFromText( $titleStr );
-		$prefixed = $this->makeTitle( $title_ );
-		echo $prefixed . "\n";
-		$title_ = TitleClass::newFromText( $prefixed );
-
-		if ( $title_ === null || !$title_->isValid() ) {
-			$this->errors[] = "invalid File title: $prefixed";
-			return;
-		}
-
-		$uploadPath = $this->fileUploads[$prefixed]
-			?? $this->fileUploads[$titleStr]
-			?? null;
-
-		if ( $uploadPath === null || !is_file( $uploadPath ) ) {
-			$this->errors[] = "no binary source file found for '$prefixed'";
-			return;
-		}
-
-		// upload from a copy since performUpload will always delete the source file
-		$tmpCopy = tempnam( sys_get_temp_dir(), 'pm-upload-' );
-		if ( $tmpCopy === false || !copy( $uploadPath, $tmpCopy ) ) {
-			$this->errors[] = "could not create temp copy of '$uploadPath'";
-			return;
-		}
-
-		$upload = new UploadFromLocalPath();
-		$upload->initializePathInfo(
-			basename( $uploadPath ),
-			$tmpCopy,
-			filesize( $tmpCopy ),
-			true
-		);
-
-		$verify = $upload->verifyUpload();
-		if ( ( $verify['status'] ?? \UploadBase::OK ) !== \UploadBase::OK ) {
-			$status = $upload->convertVerifyErrorToStatus( $verify );
-			$this->errors[] = 'verify failed: ' . $status->getWikiText();
-
-			// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-			@unlink( $tmpCopy );
-			return;
-		}
-
-		$status = $upload->performUpload(
-			'imported from file system',
-			'',
-			false,
-			$this->user
-		);
-
-		// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
-		@unlink( $tmpCopy );
-
-		if ( !$status->isGood() ) {
-			$this->errors[] = 'upload failed: ' . $status->getWikiText();
-			return;
-		}
-
-		if ( !count( $slots ) ) {
-			return;
-		}
-
-		try {
-			if ( $title_->isKnown() ) {
-				\JsonForms::saveRevision( $this->user, $title_, $slots, $this->errors );
-			} else {
-				$timestamp = $slots[0]['timestamp'] ?? wfTimestampNow();
-				\JsonForms::importRevision( $title_, $slots, $timestamp, $this->errors );
-			}
-		} catch ( \Exception $e ) {
-			$this->errors[] = 'description page save failed: ' . $e->getMessage();
-		}
-	}
-
 	/**
 	 * @param string $path
 	 * @param string $relPath
@@ -410,56 +262,6 @@ class Importer {
 	}
 
 	/**
-	 * @param string $titleStr
-	 * @param string $text
-	 * @return array
-	 */
-	private function updateRefs( $titleStr, $text ) {
-		$schema = json_decode( $text, false );
-
-		if ( $schema === false ) {
-			$this->errors[] = "cannot decode '$titleStr'";
-			return $text;
-		}
-
-		$parts = explode( ':', $titleStr, 2 );
-		$titleStr = isset( $parts[1] ) ? $parts[1] : '';
-		$currentPath = dirname( $titleStr );
-
-		$thisClass = $this;
-		$callback = static function ( &$parent, $key, $value, $pathArr ) use ( $thisClass, $currentPath ) {
-			if ( $key !== '$ref' || !is_string( $value ) ) {
-				return;
-			}
-
-			$value = ( $thisClass->callbackRefs )( $value );
-			$mapKey = $thisClass->resolvePath( $currentPath, $value );
-
-			if ( !empty( $value ) &&
-				array_key_exists( $mapKey, $thisClass->filenameMap )
-			) {
-				$parent->{'$ref'} = $thisClass->filenameMap[$mapKey];
-			}
-		};
-
-		$obj = SchemaUtils::traverseSchema( $schema, $callback );
-
-		$showMsg = static function ( $msg ) {
-			echo '(SafeJsonEncoder) ' . $msg . PHP_EOL;
-		};
-
-		$encoder = new SafeJsonEncoder( $showMsg, JSON_PRETTY_PRINT );
-
-		try {
-			return $encoder->encode( $obj );
-
-		} catch ( \Exception $e ) {
-			$this->errors[] = 'error, json_encode failed: ' . $e->getMessage();
-			return false;
-		}
-	}
-
-	/**
 	 * @param string $filename
 	 * @param string $filePath
 	 * @return array
@@ -523,4 +325,254 @@ class Importer {
 			'text' => $content
 		];
 	}
+
+	public function doImport() {
+		$allPages = array_unique( array_merge(
+			array_keys( $this->pageSlots ),
+			array_keys( $this->filePages )
+		) );
+
+		$failed = [];
+		foreach ( $allPages as $titleStr ) {
+			$slots = $this->pageSlots[$titleStr] ?? [];
+			echo "importing $titleStr";
+
+			foreach ( $slots as &$value ) {
+				if ( $value['model'] === 'json' ) {
+					$value['text'] = $this->updateRefs( $titleStr, $value['text'] );
+				}
+
+				if ( $value['model'] === 'css' ) {
+					$isSanitized = $this->validateTemplateStylesCss( $value['text'] );
+					if ( $isSanitized ) {
+						$value['model'] = 'sanitized-css';
+						echo ' - updated css content model to sanitized-css - ';
+					}
+				}
+			}
+
+			try {
+				if ( isset( $this->filePages[$titleStr] ) ) {
+					$this->importFilePage( $titleStr, $slots );
+					if ( !count( $this->errors ) ) {
+						echo ' (success)' . PHP_EOL;
+					} else {
+						echo ' errors:' . implode( PHP_EOL, $this->errors ) . PHP_EOL;
+					}
+					continue;
+				}
+
+				if ( !count( $slots ) ) {
+					continue;
+				}
+
+				$title_ = TitleClass::newFromText( $titleStr );
+
+				// use importRevision only if the article does not exist,
+				// otherwise the slot metadata if present will be lost
+				if ( $title_->isKnown() ) {
+					$res_ = \JsonForms::saveRevision( $this->user, $title_, $slots, $this->errors );
+
+				} else {
+					$timestamp = $value['timestamp'] ?? wfTimestampNow();
+					\JsonForms::importRevision( $title_, $slots, $timestamp, $this->errors );
+				}
+
+				if ( !count( $this->errors ) ) {
+					echo ' (success)' . PHP_EOL;
+				} else {
+					echo ' errors:' . implode( PHP_EOL, $this->errors ) . PHP_EOL;
+				}
+
+			} catch ( \Exception $e ) {
+				echo '***error ' . $e->getMessage();
+				$failed[$titleStr] = $e->getMessage();
+			}
+		}
+
+		if ( count( $failed ) ) {
+			echo '(JsonForms) ***error importing ' . count( $failed ) . ' articles' . PHP_EOL;
+			foreach ( $failed as $titleStr => $message ) {
+				echo "Failed to import: $titleStr - Error: $message" . PHP_EOL;
+			}
+		}
+	}
+
+	/**
+	 * @param string $titleStr
+	 * @param string $text
+	 * @return array
+	 */
+	private function updateRefs( $titleStr, $text ) {
+		$schema = json_decode( $text, false );
+
+		if ( $schema === false ) {
+			$this->errors[] = "cannot decode '$titleStr'";
+			return $text;
+		}
+
+		$parts = explode( ':', $titleStr, 2 );
+		$titleStr = isset( $parts[1] ) ? $parts[1] : '';
+		$currentPath = dirname( $titleStr );
+
+		$thisClass = $this;
+		$callback = static function ( &$parent, $key, $value, $pathArr ) use ( $thisClass, $currentPath ) {
+			if ( $key !== '$ref' || !is_string( $value ) ) {
+				return;
+			}
+
+			$value = ( $thisClass->callbackRefs )( $value );
+			$mapKey = $thisClass->resolvePath( $currentPath, $value );
+
+			if ( !empty( $value ) &&
+				array_key_exists( $mapKey, $thisClass->filenameMap )
+			) {
+				$parent->{'$ref'} = $thisClass->filenameMap[$mapKey];
+			}
+		};
+
+		$obj = SchemaUtils::traverseSchema( $schema, $callback );
+
+		$showMsg = static function ( $msg ) {
+			echo '(SafeJsonEncoder) ' . $msg . PHP_EOL;
+		};
+
+		$encoder = new SafeJsonEncoder( $showMsg, JSON_PRETTY_PRINT );
+
+		try {
+			return $encoder->encode( $obj );
+
+		} catch ( \Exception $e ) {
+			$this->errors[] = 'error, json_encode failed: ' . $e->getMessage();
+			return false;
+		}
+	}
+
+	/**
+	 * Check whether a CSS string is valid TemplateStyles CSS.
+	 *
+	 * @param string $css
+	 * @return bool|null
+	 */
+	public static function validateTemplateStylesCss( string $css ): ?bool {
+		$services = MediaWikiServices::getInstance();
+		$modelId = 'sanitized-css';
+		$handler = null;
+
+		if ( class_exists( \MediaWiki\Extension\TemplateStyles\TemplateStylesContentHandler::class ) ) {
+			// Modern namespaced version (MW 1.42+): CodeHighlighter is a constructor dependency.
+			$handler = new \MediaWiki\Extension\TemplateStyles\TemplateStylesContentHandler(
+				$modelId,
+				$services->getTrackingCategories(),
+				$services->getMainConfig(),
+				$services->getCodeHighlighter()
+			);
+
+		} elseif ( class_exists( 'TemplateStylesContentHandler' ) ) {
+			$handler = new \TemplateStylesContentHandler(
+				$modelId,
+				$services->getTrackingCategories(),
+				$services->getMainConfig()
+			);
+		}
+
+		if ( !$handler ) {
+			return null;
+		}
+
+		$contentClass = class_exists( \MediaWiki\Extension\TemplateStyles\TemplateStylesContent::class )
+			? \MediaWiki\Extension\TemplateStyles\TemplateStylesContent::class
+			: 'TemplateStylesContent';
+
+		$status = $handler->sanitize(
+			new $contentClass( $css ),
+			[
+				'novalue'  => true,
+				'severity' => 'fatal',
+			]
+		);
+
+		return $status->isGood();
+	}
+
+	/**
+	 * @param string $titleStr
+	 * @param array $slots
+	 */
+	private function importFilePage( $titleStr, $slots ) {
+		$title_ = TitleClass::newFromText( $titleStr );
+		$prefixed = $this->makeTitle( $title_ );
+		echo $prefixed . "\n";
+		$title_ = TitleClass::newFromText( $prefixed );
+
+		if ( $title_ === null || !$title_->isValid() ) {
+			$this->errors[] = "invalid File title: $prefixed";
+			return;
+		}
+
+		$uploadPath = $this->fileUploads[$prefixed]
+			?? $this->fileUploads[$titleStr]
+			?? null;
+
+		if ( $uploadPath === null || !is_file( $uploadPath ) ) {
+			$this->errors[] = "no binary source file found for '$prefixed'";
+			return;
+		}
+
+		// upload from a copy since performUpload will always delete the source file
+		$tmpCopy = tempnam( sys_get_temp_dir(), 'pm-upload-' );
+		if ( $tmpCopy === false || !copy( $uploadPath, $tmpCopy ) ) {
+			$this->errors[] = "could not create temp copy of '$uploadPath'";
+			return;
+		}
+
+		$upload = new UploadFromLocalPath();
+		$upload->initializePathInfo(
+			basename( $uploadPath ),
+			$tmpCopy,
+			filesize( $tmpCopy ),
+			true
+		);
+
+		$verify = $upload->verifyUpload();
+		if ( ( $verify['status'] ?? \UploadBase::OK ) !== \UploadBase::OK ) {
+			$status = $upload->convertVerifyErrorToStatus( $verify );
+			$this->errors[] = 'verify failed: ' . $status->getWikiText();
+
+			// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+			@unlink( $tmpCopy );
+			return;
+		}
+
+		$status = $upload->performUpload(
+			'imported from file system',
+			'',
+			false,
+			$this->user
+		);
+
+		// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+		@unlink( $tmpCopy );
+
+		if ( !$status->isGood() ) {
+			$this->errors[] = 'upload failed: ' . $status->getWikiText();
+			return;
+		}
+
+		if ( !count( $slots ) ) {
+			return;
+		}
+
+		try {
+			if ( $title_->isKnown() ) {
+				\JsonForms::saveRevision( $this->user, $title_, $slots, $this->errors );
+			} else {
+				$timestamp = $slots[0]['timestamp'] ?? wfTimestampNow();
+				\JsonForms::importRevision( $title_, $slots, $timestamp, $this->errors );
+			}
+		} catch ( \Exception $e ) {
+			$this->errors[] = 'description page save failed: ' . $e->getMessage();
+		}
+	}
+
 }

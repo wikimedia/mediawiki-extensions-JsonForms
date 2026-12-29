@@ -5,6 +5,7 @@
 	"properties": {
 		"article": {
 			"type": "string",
+			"description": "an article with a wiki list (its items will be the enum values)",
 			"input": "mw.widgets.TitleInputWidget"
 		}
 	}

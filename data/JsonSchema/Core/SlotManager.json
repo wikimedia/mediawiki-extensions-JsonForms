@@ -37,7 +37,10 @@
 			"type": "string",
 			"x-compact": true,
 			"x-format": "json",
-			"x-input": "codemirror"
+			"x-input": "codemirror",
+			"x-input-config": {
+				"mode": "json"
+			}
 		},
 		"editor_jsonforms": {
 			"type": "string",

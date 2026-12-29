@@ -660,6 +660,7 @@
 					"x-input": "OO.ui.ComboBoxInputWidget",
 					"enum": [
 						"wikiList",
+						"jsonList",
 						"uGroups",
 						"slotRoles",
 						"jsonSlots",

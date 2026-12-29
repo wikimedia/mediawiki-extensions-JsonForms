@@ -26,6 +26,7 @@ namespace MediaWiki\Extension\JsonForms;
 use MediaWiki\Extension\JsonForms\Aliases\Title as TitleClass;
 use MediaWiki\Extension\JsonForms\Utils\SafeJsonEncoder;
 use MediaWiki\Extension\JsonForms\Utils\UploadFromLocalPath;
+use MediaWiki\Extension\TemplateStyles\TemplateStylesContentHandler;
 use MediaWiki\MediaWikiServices;
 
 class Importer {
@@ -459,21 +460,31 @@ class Importer {
 		$modelId = 'sanitized-css';
 		$handler = null;
 
-		if ( class_exists( \MediaWiki\Extension\TemplateStyles\TemplateStylesContentHandler::class ) ) {
-			// Modern namespaced version (MW 1.42+): CodeHighlighter is a constructor dependency.
-			$handler = new \MediaWiki\Extension\TemplateStyles\TemplateStylesContentHandler(
-				$modelId,
-				$services->getTrackingCategories(),
-				$services->getMainConfig(),
-				$services->getCodeHighlighter()
-			);
+		if ( class_exists( TemplateStylesContentHandler::class ) ) {
+			$ref = new \ReflectionClass( TemplateStylesContentHandler::class );
+			$constructor = $ref->getConstructor();
+			$numberOfParams = $constructor ? $constructor->getNumberOfParameters() : 0;
 
-		} elseif ( class_exists( 'TemplateStylesContentHandler' ) ) {
-			$handler = new \TemplateStylesContentHandler(
-				$modelId,
-				$services->getTrackingCategories(),
-				$services->getMainConfig()
-			);
+			switch ( $numberOfParams ) {
+				case 4:
+					$handler = new TemplateStylesContentHandler(
+						$modelId,
+						$services->getTrackingCategories(),
+						$services->getMainConfig(),
+						$services->getCodeHighlighter()
+					);
+					break;
+				case 3:
+					$handler = new TemplateStylesContentHandler(
+						$modelId,
+						$services->getTrackingCategories(),
+						$services->getConfigFactory(),
+					);
+					break;
+				case 1:
+					$handler = new TemplateStylesContentHandler( $modelId );
+			}
+
 		}
 
 		if ( !$handler ) {
@@ -535,9 +546,19 @@ class Importer {
 		);
 
 		$verify = $upload->verifyUpload();
+		$contentLang = MediaWikiServices::getInstance()->getContentLanguage()->getCode();
+		$formatter = MediaWikiServices::getInstance()
+			->getMessageFormatterFactory()
+			->getTextFormatter( $contentLang );
+
 		if ( ( $verify['status'] ?? \UploadBase::OK ) !== \UploadBase::OK ) {
 			$status = $upload->convertVerifyErrorToStatus( $verify );
-			$this->errors[] = 'verify failed: ' . $status->getWikiText();
+
+			$msgs = [];
+			foreach ( $status->getMessages() as $msg ) {
+				$msgs[] = $formatter->format( $msg );
+			}
+			$this->errors[] = 'verify failed: ' . implode( '; ', $msgs );
 
 			// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 			@unlink( $tmpCopy );

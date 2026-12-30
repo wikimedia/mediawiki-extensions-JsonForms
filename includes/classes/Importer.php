@@ -101,7 +101,7 @@ class Importer {
 
 			} elseif ( is_file( $filePath_ ) ) {
 				if ( $this->isBinaryAssetFile( $filename, $relPath ) ) {
-					$pageName = $this->extractPageName( $filename, $relPath );
+					$pageName = $this->extractPageName( $filename, $relPath, true );
 					if ( $pageName === null ) {
 						echo "Skipping invalid file binary: $filename" . PHP_EOL;
 						continue;
@@ -186,14 +186,18 @@ class Importer {
 		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
 		$keepExt = $preserveExtension || in_array( $ext, self::KEEP_EXTENSIONS, true );
 
-		if ( strtolower( $namespace ) === 'file' ) {
-			$pos = strpos( $filename, '.slot_' );
-			$baseName = ( $pos !== false ) ? substr( $filename, 0, $pos ) : $filename;
+		$pos = strpos( $filename, '.slot_' );
+		if ( strtolower( $namespace ) === 'file' && $pos !== false ) {
+			// Content-slot file for a File: description page
+			$baseName = substr( $filename, 0, $pos );
 		} elseif ( $keepExt ) {
 			$baseName = $filename;
 		} else {
-			$filename_ = explode( '.', $filename, 2 );
-			$baseName = $filename_[0];
+			// Strip only the trailing extension
+			$lastDot = strrpos( $filename, '.' );
+			$baseName = ( $lastDot !== false )
+				? substr( $filename, 0, $lastDot )
+				: $filename;
 		}
 
 		$parts[] = $baseName;
@@ -268,26 +272,36 @@ class Importer {
 	 * @return array
 	 */
 	private function extractSlotData( $filename, $filePath ) {
-		// ex: baseName.slot_type.contentModel
-		$parts = explode( '.', $filename, 3 );
-
-		if ( count( $parts ) < 2 ) {
+		// filename:   Item.slot_main.wikitext
+		// lastDot:    before "wikitext"
+		// rest:       "Item.slot_main"
+		// secondLastDot: before "slot_main"
+		// slotLabel:  "slot_main"
+		// contentModel: wikitext
+		$lastDot = strrpos( $filename, '.' );
+		if ( $lastDot === false ) {
 			return null;
 		}
 
-		$slot = $parts[1] ?? '';
-		$contentModel = $parts[2] ?? '';
+		$contentModel = substr( $filename, $lastDot + 1 );
+		$rest = substr( $filename, 0, $lastDot );
 
-		if ( empty( $contentModel ) ) {
-			$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-			if ( $ext === 'js' ) {
-				$ext = 'javascript';
+		$slot = '';
+		$secondLastDot = strrpos( $rest, '.' );
+		if ( $secondLastDot !== false ) {
+			$slotLabel = substr( $rest, $secondLastDot + 1 );
+			if ( strpos( $slotLabel, 'slot_' ) === 0 || $slotLabel === 'schema' ) {
+				$slot = $slotLabel;
 			}
-			$contentModel = $ext;
 		}
+
+		$contentModel = strtolower( $contentModel );
 
 		// exceptions
 		switch ( $contentModel ) {
+			case 'js':
+				$contentModel = 'javascript';
+				break;
 			case 'lua':
 				$contentModel = 'Scribunto';
 				break;
